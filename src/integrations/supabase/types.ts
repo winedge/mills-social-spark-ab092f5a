@@ -826,6 +826,8 @@ export type Database = {
       }
       wifi_guests: {
         Row: {
+          birth_day: number | null
+          birth_month: number | null
           consent_at: string | null
           consent_text: string | null
           created_at: string
@@ -834,8 +836,14 @@ export type Database = {
           id: string
           last_name: string
           marketing_consent: boolean
+          phone: string | null
+          sms_consent: boolean
+          sms_consent_at: string | null
+          sms_consent_text: string | null
         }
         Insert: {
+          birth_day?: number | null
+          birth_month?: number | null
           consent_at?: string | null
           consent_text?: string | null
           created_at?: string
@@ -844,8 +852,14 @@ export type Database = {
           id?: string
           last_name: string
           marketing_consent?: boolean
+          phone?: string | null
+          sms_consent?: boolean
+          sms_consent_at?: string | null
+          sms_consent_text?: string | null
         }
         Update: {
+          birth_day?: number | null
+          birth_month?: number | null
           consent_at?: string | null
           consent_text?: string | null
           created_at?: string
@@ -854,6 +868,10 @@ export type Database = {
           id?: string
           last_name?: string
           marketing_consent?: boolean
+          phone?: string | null
+          sms_consent?: boolean
+          sms_consent_at?: string | null
+          sms_consent_text?: string | null
         }
         Relationships: []
       }

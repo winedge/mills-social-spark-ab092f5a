@@ -31,6 +31,8 @@ export const Route = createFileRoute("/wifi")({
   component: GuestWifiPage,
 });
 
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
 function GuestWifiPage() {
   const signIn = useServerFn(signInGuestWifi);
   const [ready, setReady] = useState(false);
@@ -38,6 +40,8 @@ function GuestWifiPage() {
   const [connected, setConnected] = useState(false);
   const [device, setDevice] = useState({ mac: "", ap: "" });
   const [message, setMessage] = useState("");
+  const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [statusChecked, setStatusChecked] = useState(false);
   const settings = useWifiSettings();
   const [onNetwork, setOnNetwork] = useState<boolean | null>(null);
   useEffect(() => {
@@ -46,7 +50,7 @@ function GuestWifiPage() {
     // Device identifiers must not remain in browser history or referrer URLs.
     window.history.replaceState(null, "", window.location.pathname);
     checkWifiAccess().then((r) => setOnNetwork(r.active && r.allowed)).catch(() => setOnNetwork(false));
-    getGuestPortalStatus().then((s) => setReady(s.ready)).catch(() => setReady(false));
+    getGuestPortalStatus().then((s) => setReady(s.ready)).catch(() => setReady(false)).finally(() => setStatusChecked(true));
   }, []);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -60,7 +64,7 @@ function GuestWifiPage() {
     const values = new FormData(form);
     setBusy(true); setMessage("");
     try {
-      await signIn({ data: { firstName: String(values.get("firstName") ?? "").trim(), lastName: String(values.get("lastName") ?? "").trim(), email: String(values.get("email") ?? "").trim(), marketingConsent: values.get("marketingConsent") === "on", ...device } });
+      await signIn({ data: { firstName: String(values.get("firstName") ?? "").trim(), lastName: String(values.get("lastName") ?? "").trim(), email: String(values.get("email") ?? "").trim(), marketingConsent: values.get("marketingConsent") === "on", phone: String(values.get("phone") ?? "").trim(), smsConsent: values.get("smsConsent") === "on", ...(values.get("birthMonth") && values.get("birthDay") ? { birthMonth: Number(values.get("birthMonth")), birthDay: Number(values.get("birthDay")) } : {}), ...device } });
       setConnected(true); form.reset(); setMessage("You’re connected. Enjoy your time at Mills!");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not confirm internet access. Please ask a Mills team member."); }
     finally { setBusy(false); }
@@ -93,22 +97,25 @@ function GuestWifiPage() {
         </div>
       </section>
 
-      <section className="flex min-h-[calc(100svh-230px)] items-center justify-center px-6 py-9 sm:px-10 lg:min-h-svh lg:px-12 lg:py-12">
+      <section className="flex min-h-[calc(100svh-230px)] items-center justify-center px-6 pb-9 pt-[max(2.25rem,calc(env(safe-area-inset-top)_+_1.5rem))] sm:px-10 lg:min-h-svh lg:px-12 lg:py-12">
         <div className="w-full max-w-md animate-slide-up">
           <h2 className="font-display text-4xl uppercase leading-none sm:text-5xl">Connect to Wi-Fi</h2>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
             {settings.welcomeText}
           </p>
 
-          <div className="mt-6 flex gap-3 border border-border bg-surface/70 p-4 text-sm leading-5 text-muted-foreground" role="status">
-            <Info className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
-            <p>{ready ? "Wi-Fi is free. Marketing emails are optional and only sent if you tick the box." : "Guest Wi-Fi setup is awaiting verification. No details are sent or saved while access is inactive."}</p>
-          </div>
+          {statusChecked && !ready && (
+            <div className="mt-6 flex gap-3 border border-border bg-surface/70 p-4 text-sm leading-5 text-muted-foreground" role="status">
+              <Info className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
+              <p>Guest Wi-Fi sign-in is being set up. Please ask a team member for help connecting.</p>
+            </div>
+          )}
 
-          {onNetwork === false && (
-            <p className="mt-6 border border-destructive/50 bg-destructive/10 p-4 text-sm leading-5 text-foreground" role="alert">
-              You're not connected to the Mills Wi-Fi. Join the network “{settings.networkName}” on your device, then reopen this page.
-            </p>
+          {ready && onNetwork === false && (
+            <div className="mt-6 flex gap-3 border border-border bg-surface/70 p-4 text-sm leading-5 text-muted-foreground" role="status">
+              <Info className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
+              <p>Join the network “{settings.networkName}” on your device, then reopen this page.</p>
+            </div>
           )}
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-5">
@@ -135,15 +142,39 @@ function GuestWifiPage() {
                 aria-describedby="wifi-email-help"
               />
               <span id="wifi-email-help" className="block text-xs leading-5 text-muted-foreground">
-                Saved by Mills for guest Wi-Fi records. Used for marketing only if you opt in below.
+                We'll only send offers if you opt in below. See our{" "}
+                <button type="button" onClick={() => setPrivacyOpen(true)} className="font-semibold text-accent underline underline-offset-2">Privacy Policy</button>.
               </span>
             </label>
 
             <label className="flex cursor-pointer items-start gap-3 text-sm leading-5 text-foreground">
               <input type="checkbox" name="marketingConsent" className="mt-0.5 size-4 shrink-0 accent-accent" />
-              <span>Send me Mills Modern Social offers, events &amp; specials. Unsubscribe anytime</span>
+              <span>Send me Mills Modern Social offers, events &amp; specials. Unsubscribe anytime.</span>
             </label>
-            <p className="text-xs leading-5 text-muted-foreground">Wi-Fi is free whether you tick this or not.</p>
+
+            <label className="block space-y-2">
+              <span className="text-sm font-semibold">Mobile number <span className="font-normal text-muted-foreground">(optional)</span></span>
+              <input type="tel" name="phone" autoComplete="tel" inputMode="tel" maxLength={20} pattern="\+?[0-9 ()\-]{7,20}" placeholder="(480) 555 0123" className="h-12 w-full rounded-md border border-input bg-background px-4 text-base text-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-ring" />
+            </label>
+            <label className="flex cursor-pointer items-start gap-3 text-sm leading-5 text-foreground">
+              <input type="checkbox" name="smsConsent" className="mt-0.5 size-4 shrink-0 accent-accent" />
+              <span>I agree to receive recurring marketing texts from Mills Modern Social. Msg &amp; data rates may apply. Reply STOP to opt out.</span>
+            </label>
+
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-semibold">Birthday <span className="font-normal text-muted-foreground">(optional, for a birthday treat)</span></legend>
+              <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-3">
+                <select name="birthMonth" aria-label="Birthday month" defaultValue="" className="h-12 w-full rounded-md border border-input bg-background px-4 text-base text-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-ring">
+                  <option value="">Month</option>
+                  {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+                </select>
+                <select name="birthDay" aria-label="Birthday day" defaultValue="" className="h-12 w-full rounded-md border border-input bg-background px-4 text-base text-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-ring">
+                  <option value="">Day</option>
+                  {Array.from({ length: 31 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
+                </select>
+              </div>
+            </fieldset>
+            <p className="text-xs leading-5 text-muted-foreground">Wi-Fi is free whether you tick these boxes or not.</p>
 
             <Button type="submit" size="lg" disabled={onNetwork !== true || !ready || !device.mac || !device.ap || busy || connected} className="h-12 w-full rounded-md bg-accent font-bold text-accent-foreground hover:bg-accent/90">
               {connected ? "Connected" : busy ? "Connecting…" : "Connect to Wi-Fi"}
@@ -156,7 +187,7 @@ function GuestWifiPage() {
             )}
           </form>
 
-          <Dialog>
+          <Dialog open={privacyOpen} onOpenChange={setPrivacyOpen}>
             <DialogTrigger className="group mt-7 flex w-full cursor-pointer items-center gap-2 border-t border-border pt-5 text-left text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <ShieldCheck className="size-4 text-accent" aria-hidden="true" />
               Your privacy
@@ -173,18 +204,13 @@ function GuestWifiPage() {
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-3 text-xs leading-5 text-muted-foreground">
-              <p>
-                Mill’s Modern Social, 83 E Broadway Rd, Tempe, AZ 85282, is responsible for this sign-in page. Wi-Fi equipment is operated using Ubiquiti UniFi; Spectrum supplies internet. Names and email are saved in the venue's guest list and are never sent to the Wi-Fi equipment.
-              </p>
-              <p>
-                Device details are used to provide and secure guest access. Marketing collection is disabled. You can ask about access, correction, deletion or other privacy rights at any time.
-              </p>
-              <p><strong className="text-foreground">Information processed:</strong> first name, last name, email and your optional marketing choice (with the time you gave it); device and access-point MAC addresses and your public internet address to verify you are on the venue network. This page does not store precise location or enable analytics or advertising trackers.</p>
-              <p><strong className="text-foreground">Purpose and legal basis:</strong> requested internet service and network security. Where GDPR applies, the venue must confirm the appropriate basis under Art. 6, including whether requiring names and email is necessary; marketing emails rely on your opt-in consent, which you can withdraw anytime; consent is never required for access.</p>
-              <p><strong className="text-foreground">Recipients:</strong> the website hosting service processes the sign-in request; Ubiquiti receives device identifiers for authorization, not your name or email. Spectrum carries network traffic. We do not sell sign-in information.</p>
-              <p><strong className="text-foreground">Retention:</strong> guest sign-ins (name, email, marketing choice) are kept in the venue's admin-only guest list until you ask us to delete them or unsubscribe. Hosting and UniFi may maintain separate security and connection logs; contact us for their actual retention periods and deletion arrangements. A day count entered in admin does not automatically delete provider logs.</p>
-              <p><strong className="text-foreground">Transfers:</strong> the venue is in the United States. Provider agreements and any required international-transfer safeguards must be verified before activation; this notice does not assert that those agreements already exist.</p>
-              <p><strong className="text-foreground">Your rights:</strong> where applicable, access, correction, deletion, restriction, objection and portability, and a complaint to your data protection authority. Device checks automatically allow or refuse network access; ask a team member for help if access is refused. No marketing profiling is performed.</p>
+              <p>Mill’s Modern Social, 83 E Broadway Rd, Tempe, AZ 85282, runs this sign-in page. Wi-Fi equipment is Ubiquiti UniFi; Spectrum supplies internet. Wi-Fi is free and never depends on marketing choices.</p>
+              <p><strong className="text-foreground">What we collect:</strong> first and last name and email (required); mobile number and birthday month and day (optional, no year); whether you opted in to marketing emails and texts, the exact consent wording shown and the time you agreed; device and access point identifiers and your public internet address to confirm you are on the venue network. No precise location, analytics or advertising trackers.</p>
+              <p><strong className="text-foreground">Why:</strong> to provide and secure guest Wi-Fi and keep a guest list. Offers, events and specials are emailed only if you tick the email box, and marketing texts are sent only if you tick the text box. Your birthday is used only to send a birthday offer if you opted in. Consent is never required for access.</p>
+              <p><strong className="text-foreground">How to unsubscribe:</strong> use the unsubscribe link in any email, reply STOP to any text, or email us at the address below and we will remove you. Msg and data rates may apply to texts.</p>
+              <p><strong className="text-foreground">Who sees it:</strong> Mills staff with admin access, our website host, and any email or text service we use to send messages you opted in to. Ubiquiti receives device identifiers only, never your name or contact details. We do not sell your information.</p>
+              <p><strong className="text-foreground">How long:</strong> kept until you ask us to delete it. Unsubscribing stops marketing; your consent record is kept as proof of your choice. Hosting and UniFi may keep separate connection logs.</p>
+              <p><strong className="text-foreground">Your rights:</strong> where applicable, access, correction, deletion, restriction, objection and portability, and a complaint to your data protection authority.</p>
               <a
                 href={`mailto:${settings.privacyEmail}?subject=Guest%20Wi-Fi%20privacy%20question`}
                 className="inline-flex min-h-8 items-center gap-1 font-semibold text-accent underline-offset-4 hover:underline"

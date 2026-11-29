@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
-import { canAuthorizeVenueIp, guestSignInSchema, WIFI_MARKETING_CONSENT_TEXT } from "./unifi-guest";
+import { canAuthorizeVenueIp, guestSignInSchema, WIFI_MARKETING_CONSENT_TEXT, WIFI_SMS_CONSENT_TEXT } from "./unifi-guest";
 import { parseAllowedIps } from "./wifi-network";
 
 export const getGuestPortalStatus = createServerFn({ method: "GET" }).handler(async () => {
@@ -42,11 +42,15 @@ export const signInGuestWifi = createServerFn({ method: "POST" })
       throw new Error("Your guest device or internet access could not be confirmed. Rejoin the Mills guest network or ask a team member.");
     }
     // Wi-Fi access never depends on marketing consent; record the guest after access is granted.
+    const now = new Date().toISOString();
+    const sms = data.smsConsent && !!data.phone;
     await supabaseAdmin.from("wifi_guests").insert({
+      phone: data.phone || null, birth_month: data.birthMonth ?? null, birth_day: data.birthDay ?? null,
+      sms_consent: sms, sms_consent_text: sms ? WIFI_SMS_CONSENT_TEXT : null, sms_consent_at: sms ? now : null,
       first_name: data.firstName, last_name: data.lastName, email: data.email.toLowerCase(),
       marketing_consent: data.marketingConsent,
       consent_text: data.marketingConsent ? WIFI_MARKETING_CONSENT_TEXT : null,
-      consent_at: data.marketingConsent ? new Date().toISOString() : null,
+      consent_at: data.marketingConsent ? now : null,
     });
     return result;
   });

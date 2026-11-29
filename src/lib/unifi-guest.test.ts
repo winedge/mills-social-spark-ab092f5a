@@ -74,3 +74,12 @@ test("marketing consent defaults to unticked and is optional for Wi-Fi", () => {
   assert.equal(guestSignInSchema.parse(base).marketingConsent, false);
   assert.equal(guestSignInSchema.parse({ ...base, marketingConsent: true }).marketingConsent, true);
 });
+
+test("SMS opt-in needs a phone; birthday needs month and day", () => {
+  const base = { firstName: "A", lastName: "B", email: "a@b.co", mac: "aa:bb:cc:dd:ee:ff", ap: "11:22:33:44:55:66" };
+  assert.equal(guestSignInSchema.parse(base).smsConsent, false);
+  assert.throws(() => guestSignInSchema.parse({ ...base, smsConsent: true }));
+  assert.equal(guestSignInSchema.parse({ ...base, smsConsent: true, phone: "+1 480 555 0123" }).smsConsent, true);
+  assert.throws(() => guestSignInSchema.parse({ ...base, birthMonth: 5 }));
+  assert.equal(guestSignInSchema.parse({ ...base, birthMonth: 5, birthDay: 12 }).birthDay, 12);
+});

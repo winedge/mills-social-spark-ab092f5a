@@ -7,9 +7,13 @@ export const guestSignInSchema = z.object({
   lastName: z.string().trim().min(1).max(60),
   email: z.email().max(254),
   marketingConsent: z.boolean().default(false),
+  phone: z.string().trim().max(20).regex(/^\+?[0-9 ()-]{7,20}$/).optional().or(z.literal("")),
+  smsConsent: z.boolean().default(false),
+  birthMonth: z.number().int().min(1).max(12).optional(),
+  birthDay: z.number().int().min(1).max(31).optional(),
   mac: macAddressSchema,
   ap: macAddressSchema,
-});
+}).refine((d) => !d.smsConsent || !!d.phone, { message: "Add a phone number to receive texts." }).refine((d) => (d.birthMonth === undefined) === (d.birthDay === undefined), { message: "Choose both month and day for your birthday." });
 
 export const connectedGuestSchema = z.object({
   id: z.uuid(), type: z.literal("WIRELESS"), macAddress: macAddressSchema,
@@ -27,4 +31,5 @@ export function canAuthorizeVenueIp(ip: string | null, addresses: string[]) {
   const normalize = (s: string) => s.trim().replace(/^::ffff:/i, "").toLowerCase();
   return addresses.some((s) => !s.includes("*") && normalize(s) === normalize(ip));
 }
-export const WIFI_MARKETING_CONSENT_TEXT = "Send me Mills Modern Social offers, events & specials. Unsubscribe anytime";
+export const WIFI_MARKETING_CONSENT_TEXT = "Send me Mills Modern Social offers, events & specials. Unsubscribe anytime.";
+export const WIFI_SMS_CONSENT_TEXT = "I agree to receive recurring marketing texts from Mills Modern Social. Msg & data rates may apply. Reply STOP to opt out.";

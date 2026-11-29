@@ -2185,13 +2185,14 @@ function SubscribersSection() {
 
 /* ================= WIFI GUESTS ================= */
 
-type WifiGuestRow = { id: string; first_name: string; last_name: string; email: string; marketing_consent: boolean; consent_text: string | null; consent_at: string | null; created_at: string };
+type WifiGuestRow = { id: string; first_name: string; last_name: string; email: string; marketing_consent: boolean; consent_text: string | null; consent_at: string | null; phone: string | null; birth_month: number | null; birth_day: number | null; sms_consent: boolean; sms_consent_text: string | null; sms_consent_at: string | null; created_at: string };
 
 function WifiGuestsSection() {
   const [rows, setRows] = useState<WifiGuestRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
   const [optedOnly, setOptedOnly] = useState(false);
+  const bday = (r: WifiGuestRow) => r.birth_month && r.birth_day ? `${String(r.birth_month).padStart(2, "0")}/${String(r.birth_day).padStart(2, "0")}` : "";
 
   useEffect(() => {
     (supabase as any).from("wifi_guests").select("*").order("created_at", { ascending: false })
@@ -2205,12 +2206,12 @@ function WifiGuestsSection() {
   };
 
   const term = q.trim().toLowerCase();
-  const filtered = rows.filter((r) => (!optedOnly || r.marketing_consent) && `${r.first_name} ${r.last_name} ${r.email}`.toLowerCase().includes(term));
+  const filtered = rows.filter((r) => (!optedOnly || r.marketing_consent || r.sms_consent) && `${r.first_name} ${r.last_name} ${r.email} ${r.phone ?? ""}`.toLowerCase().includes(term));
   const optedEmails = rows.filter((r) => r.marketing_consent).map((r) => r.email);
   const exportCsv = () => {
     const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
-    const lines = [["First name", "Last name", "Email", "Marketing consent", "Consent wording", "Consent time", "Signed in"].join(","),
-      ...filtered.map((r) => [r.first_name, r.last_name, r.email, r.marketing_consent ? "Yes" : "No", r.consent_text ?? "", r.consent_at ?? "", r.created_at].map(esc).join(","))];
+    const lines = [["First name", "Last name", "Email", "Phone", "Birthday (MM/DD)", "Email opt-in", "Email consent wording", "Email consent time", "SMS opt-in", "SMS consent wording", "SMS consent time", "Signed in"].join(","),
+      ...filtered.map((r) => [r.first_name, r.last_name, r.email, r.phone ?? "", bday(r), r.marketing_consent ? "Y" : "N", r.consent_text ?? "", r.consent_at ?? "", r.sms_consent ? "Y" : "N", r.sms_consent_text ?? "", r.sms_consent_at ?? "", r.created_at].map(esc).join(","))];
     const url = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
     const a = document.createElement("a"); a.href = url; a.download = "wifi-guests.csv"; a.click(); URL.revokeObjectURL(url);
   };
@@ -2220,21 +2221,21 @@ function WifiGuestsSection() {
   return (
     <div className="space-y-4">
       <FilterBar>
-        <SearchInput value={q} onChange={setQ} placeholder="Search name or email…" />
+        <SearchInput value={q} onChange={setQ} placeholder="Search name, email or phone…" />
         <label className="flex items-center gap-2 px-3 h-10 border border-border text-[10px] font-bold uppercase tracking-widest">
           <input type="checkbox" checked={optedOnly} onChange={(e) => setOptedOnly(e.target.checked)} className="accent-accent" /> Opted in only
         </label>
         <button onClick={() => navigator.clipboard?.writeText(optedEmails.join(", "))} className="px-4 h-10 border border-border text-[10px] font-bold uppercase tracking-widest hover:border-accent">
-          Copy opted-in emails ({optedEmails.length})
+          Copy email opt-ins ({optedEmails.length})
         </button>
         <button onClick={exportCsv} className="px-4 h-10 border border-border text-[10px] font-bold uppercase tracking-widest hover:border-accent">Export CSV</button>
       </FilterBar>
       {filtered.length === 0 ? <Empty label="No Wi-Fi guests yet" /> : (
         <div className="border border-border bg-surface/40 overflow-x-auto">
-          <table className="w-full min-w-[760px] text-sm">
+          <table className="w-full min-w-[1000px] text-sm">
             <thead>
               <tr className="border-b border-border bg-background/40">
-                <Th>Name</Th><Th>Email</Th><Th>Marketing consent</Th><Th>Signed in</Th><Th align="right">Actions</Th>
+                <Th>Name</Th><Th>Email</Th><Th>Phone</Th><Th>Birthday</Th><Th>Email opt-in</Th><Th>SMS opt-in</Th><Th>Signed in</Th><Th align="right">Actions</Th>
               </tr>
             </thead>
             <tbody>
@@ -2242,11 +2243,21 @@ function WifiGuestsSection() {
                 <tr key={r.id} className="border-b border-border/60 last:border-b-0 hover:bg-muted/20">
                   <td className="px-4 py-3">{r.first_name} {r.last_name}</td>
                   <td className="px-4 py-3">{r.email}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">{r.phone ?? ""}</td>
+                  <td className="px-4 py-3 font-mono text-xs">{bday(r)}</td>
                   <td className="px-4 py-3">
                     {r.marketing_consent ? (
                       <div title={r.consent_text ?? ""}>
                         <span className="text-[10px] font-bold uppercase tracking-widest text-accent">Yes</span>
                         {r.consent_at && <div className="font-mono text-[10px] text-muted-foreground">{new Date(r.consent_at).toLocaleString()}</div>}
+                      </div>
+                    ) : <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">No</span>}
+                  </td>
+                  <td className="px-4 py-3">
+                    {r.sms_consent ? (
+                      <div title={r.sms_consent_text ?? ""}>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-accent">Yes</span>
+                        {r.sms_consent_at && <div className="font-mono text-[10px] text-muted-foreground">{new Date(r.sms_consent_at).toLocaleString()}</div>}
                       </div>
                     ) : <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">No</span>}
                   </td>

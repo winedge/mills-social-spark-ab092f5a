@@ -36,6 +36,13 @@
       "when": 1795940153368,
       "tag": "0004_wifi_guest_signins",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795940335142,
+      "tag": "0005_wifi_guests_sms_birthday",
+      "breakpoints": true
     }
   ]
 }
