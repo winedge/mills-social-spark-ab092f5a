@@ -147,18 +147,9 @@ function GuestWifiPage() {
               </span>
             </label>
 
-            <label className="flex cursor-pointer items-start gap-3 text-sm leading-5 text-foreground">
-              <input type="checkbox" name="marketingConsent" className="mt-0.5 size-4 shrink-0 accent-accent" />
-              <span>Send me Mills Modern Social offers, events &amp; specials. Unsubscribe anytime.</span>
-            </label>
-
             <label className="block space-y-2">
               <span className="text-sm font-semibold">Mobile number <span className="font-normal text-muted-foreground">(optional)</span></span>
               <input type="tel" name="phone" autoComplete="tel" inputMode="tel" maxLength={20} pattern="\+?[0-9 ()\-]{7,20}" placeholder="(480) 555 0123" className="h-12 w-full rounded-md border border-input bg-background px-4 text-base text-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-ring" />
-            </label>
-            <label className="flex cursor-pointer items-start gap-3 text-sm leading-5 text-foreground">
-              <input type="checkbox" name="smsConsent" className="mt-0.5 size-4 shrink-0 accent-accent" />
-              <span>I agree to receive recurring marketing texts from Mills Modern Social. Msg &amp; data rates may apply. Reply STOP to opt out.</span>
             </label>
 
             <fieldset className="space-y-2">
@@ -174,6 +165,17 @@ function GuestWifiPage() {
                 </select>
               </div>
             </fieldset>
+
+            <div className="space-y-3">
+              <label className="flex cursor-pointer items-start gap-2.5 text-sm leading-5 text-foreground">
+                <input type="checkbox" name="marketingConsent" className="mt-0.5 size-4 shrink-0 accent-accent" />
+                <span>Send me Mills Modern Social offers, events &amp; specials. Unsubscribe anytime.</span>
+              </label>
+              <label className="flex cursor-pointer items-start gap-2.5 text-sm leading-5 text-foreground">
+                <input type="checkbox" name="smsConsent" className="mt-0.5 size-4 shrink-0 accent-accent" />
+                <span>I agree to receive recurring marketing texts from Mills Modern Social. Msg &amp; data rates may apply. Reply STOP to opt out.</span>
+              </label>
+            </div>
             <p className="text-xs leading-5 text-muted-foreground">Wi-Fi is free whether you tick these boxes or not.</p>
 
             <Button type="submit" size="lg" disabled={onNetwork !== true || !ready || !device.mac || !device.ap || busy || connected} className="h-12 w-full rounded-md bg-accent font-bold text-accent-foreground hover:bg-accent/90">
