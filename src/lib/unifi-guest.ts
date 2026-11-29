@@ -6,6 +6,7 @@ export const guestSignInSchema = z.object({
   firstName: z.string().trim().min(1).max(60),
   lastName: z.string().trim().min(1).max(60),
   email: z.email().max(254),
+  marketingConsent: z.boolean().default(false),
   mac: macAddressSchema,
   ap: macAddressSchema,
 });
@@ -26,3 +27,4 @@ export function canAuthorizeVenueIp(ip: string | null, addresses: string[]) {
   const normalize = (s: string) => s.trim().replace(/^::ffff:/i, "").toLowerCase();
   return addresses.some((s) => !s.includes("*") && normalize(s) === normalize(ip));
 }
+export const WIFI_MARKETING_CONSENT_TEXT = "Send me Mills Modern Social offers, events & specials. Unsubscribe anytime";

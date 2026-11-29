@@ -60,7 +60,7 @@ function GuestWifiPage() {
     const values = new FormData(form);
     setBusy(true); setMessage("");
     try {
-      await signIn({ data: { firstName: String(values.get("firstName") ?? "").trim(), lastName: String(values.get("lastName") ?? "").trim(), email: String(values.get("email") ?? "").trim(), ...device } });
+      await signIn({ data: { firstName: String(values.get("firstName") ?? "").trim(), lastName: String(values.get("lastName") ?? "").trim(), email: String(values.get("email") ?? "").trim(), marketingConsent: values.get("marketingConsent") === "on", ...device } });
       setConnected(true); form.reset(); setMessage("You’re connected. Enjoy your time at Mills!");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not confirm internet access. Please ask a Mills team member."); }
     finally { setBusy(false); }
@@ -102,7 +102,7 @@ function GuestWifiPage() {
 
           <div className="mt-6 flex gap-3 border border-border bg-surface/70 p-4 text-sm leading-5 text-muted-foreground" role="status">
             <Info className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
-            <p>{ready ? "Names and email are checked for this session only, then discarded. No marketing signup or saved guest profile." : "Guest Wi-Fi setup is awaiting verification. No details are sent or saved while access is inactive."}</p>
+            <p>{ready ? "Wi-Fi is free. Marketing emails are optional and only sent if you tick the box." : "Guest Wi-Fi setup is awaiting verification. No details are sent or saved while access is inactive."}</p>
           </div>
 
           {onNetwork === false && (
@@ -135,9 +135,15 @@ function GuestWifiPage() {
                 aria-describedby="wifi-email-help"
               />
               <span id="wifi-email-help" className="block text-xs leading-5 text-muted-foreground">
-                Checked for this sign-in only. Not saved or used for marketing.
+                Saved by Mills for guest Wi-Fi records. Used for marketing only if you opt in below.
               </span>
             </label>
+
+            <label className="flex cursor-pointer items-start gap-3 text-sm leading-5 text-foreground">
+              <input type="checkbox" name="marketingConsent" className="mt-0.5 size-4 shrink-0 accent-accent" />
+              <span>Send me Mills Modern Social offers, events &amp; specials. Unsubscribe anytime</span>
+            </label>
+            <p className="text-xs leading-5 text-muted-foreground">Wi-Fi is free whether you tick this or not.</p>
 
             <Button type="submit" size="lg" disabled={onNetwork !== true || !ready || !device.mac || !device.ap || busy || connected} className="h-12 w-full rounded-md bg-accent font-bold text-accent-foreground hover:bg-accent/90">
               {connected ? "Connected" : busy ? "Connecting…" : "Connect to Wi-Fi"}
@@ -168,15 +174,15 @@ function GuestWifiPage() {
               </DialogHeader>
               <div className="space-y-3 text-xs leading-5 text-muted-foreground">
               <p>
-                Mill’s Modern Social, 83 E Broadway Rd, Tempe, AZ 85282, is responsible for this sign-in page. Wi-Fi equipment is operated using Ubiquiti UniFi; Spectrum supplies internet. Names and email are processed only during sign-in and are not saved or sent to the Wi-Fi equipment.
+                Mill’s Modern Social, 83 E Broadway Rd, Tempe, AZ 85282, is responsible for this sign-in page. Wi-Fi equipment is operated using Ubiquiti UniFi; Spectrum supplies internet. Names and email are saved in the venue's guest list and are never sent to the Wi-Fi equipment.
               </p>
               <p>
                 Device details are used to provide and secure guest access. Marketing collection is disabled. You can ask about access, correction, deletion or other privacy rights at any time.
               </p>
-              <p><strong className="text-foreground">Information processed:</strong> first name, last name and email for a transient form check; device and access-point MAC addresses and your public internet address to verify you are on the venue network. This page does not store precise location or enable analytics or advertising trackers.</p>
-              <p><strong className="text-foreground">Purpose and legal basis:</strong> requested internet service and network security. Where GDPR applies, the venue must confirm the appropriate basis under Art. 6, including whether requiring names and email is necessary; no marketing consent is required for access.</p>
+              <p><strong className="text-foreground">Information processed:</strong> first name, last name, email and your optional marketing choice (with the time you gave it); device and access-point MAC addresses and your public internet address to verify you are on the venue network. This page does not store precise location or enable analytics or advertising trackers.</p>
+              <p><strong className="text-foreground">Purpose and legal basis:</strong> requested internet service and network security. Where GDPR applies, the venue must confirm the appropriate basis under Art. 6, including whether requiring names and email is necessary; marketing emails rely on your opt-in consent, which you can withdraw anytime; consent is never required for access.</p>
               <p><strong className="text-foreground">Recipients:</strong> the website hosting service processes the sign-in request; Ubiquiti receives device identifiers for authorization, not your name or email. Spectrum carries network traffic. We do not sell sign-in information.</p>
-              <p><strong className="text-foreground">Retention:</strong> this website keeps no guest sign-in records. Hosting and UniFi may maintain separate security and connection logs; contact us for their actual retention periods and deletion arrangements. A day count entered in admin does not automatically delete provider logs.</p>
+              <p><strong className="text-foreground">Retention:</strong> guest sign-ins (name, email, marketing choice) are kept in the venue's admin-only guest list until you ask us to delete them or unsubscribe. Hosting and UniFi may maintain separate security and connection logs; contact us for their actual retention periods and deletion arrangements. A day count entered in admin does not automatically delete provider logs.</p>
               <p><strong className="text-foreground">Transfers:</strong> the venue is in the United States. Provider agreements and any required international-transfer safeguards must be verified before activation; this notice does not assert that those agreements already exist.</p>
               <p><strong className="text-foreground">Your rights:</strong> where applicable, access, correction, deletion, restriction, objection and portability, and a complaint to your data protection authority. Device checks automatically allow or refuse network access; ask a team member for help if access is refused. No marketing profiling is performed.</p>
               <a

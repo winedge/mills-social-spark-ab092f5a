@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
-import { canAuthorizeVenueIp, guestSignInSchema } from "./unifi-guest";
+import { canAuthorizeVenueIp, guestSignInSchema, WIFI_MARKETING_CONSENT_TEXT } from "./unifi-guest";
 import { parseAllowedIps } from "./wifi-network";
 
 export const getGuestPortalStatus = createServerFn({ method: "GET" }).handler(async () => {
@@ -33,12 +33,20 @@ export const signInGuestWifi = createServerFn({ method: "POST" })
     if (!secret) throw new Error("Guest access is temporarily unavailable.");
     const { decryptUnifiKey } = await import("./unifi-crypto.server");
     const { authorizeConnectedGuest } = await import("./unifi-guest.server");
+    let result;
     try {
-      // Names/email are validated transiently but never saved, logged or sent to
-      // UniFi. Marketing stays disabled until a separate consent system exists.
-      return await authorizeConnectedGuest({ consoleId: config.console_id, siteId: config.site_id,
+      // Names/email are never sent to UniFi; they are stored only in the admin-only guest list.
+      result = await authorizeConnectedGuest({ consoleId: config.console_id, siteId: config.site_id,
         apiKey: await decryptUnifiKey(config.api_key_encrypted, secret), mac: data.mac, ap: data.ap, sessionMinutes: config.session_minutes });
     } catch {
       throw new Error("Your guest device or internet access could not be confirmed. Rejoin the Mills guest network or ask a team member.");
     }
+    // Wi-Fi access never depends on marketing consent; record the guest after access is granted.
+    await supabaseAdmin.from("wifi_guests").insert({
+      first_name: data.firstName, last_name: data.lastName, email: data.email.toLowerCase(),
+      marketing_consent: data.marketingConsent,
+      consent_text: data.marketingConsent ? WIFI_MARKETING_CONSENT_TEXT : null,
+      consent_at: data.marketingConsent ? new Date().toISOString() : null,
+    });
+    return result;
   });

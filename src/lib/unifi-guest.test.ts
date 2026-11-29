@@ -69,3 +69,8 @@ test("already authorized guests do not extend their session by resubmitting", as
   assert.deepEqual(await authorizeConnectedGuest(options, request), { connected: true });
   assert.equal(actions, 0);
 });
+test("marketing consent defaults to unticked and is optional for Wi-Fi", () => {
+  const base = { firstName: "A", lastName: "B", email: "a@b.co", mac: "aa:bb:cc:dd:ee:ff", ap: "11:22:33:44:55:66" };
+  assert.equal(guestSignInSchema.parse(base).marketingConsent, false);
+  assert.equal(guestSignInSchema.parse({ ...base, marketingConsent: true }).marketingConsent, true);
+});

@@ -29,6 +29,13 @@
       "when": 1795617092493,
       "tag": "0003_tighten_public_forms_and_assets",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795940153368,
+      "tag": "0004_wifi_guest_signins",
+      "breakpoints": true
     }
   ]
 }

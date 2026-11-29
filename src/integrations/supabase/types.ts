@@ -824,6 +824,39 @@ export type Database = {
         }
         Relationships: []
       }
+      wifi_guests: {
+        Row: {
+          consent_at: string | null
+          consent_text: string | null
+          created_at: string
+          email: string
+          first_name: string
+          id: string
+          last_name: string
+          marketing_consent: boolean
+        }
+        Insert: {
+          consent_at?: string | null
+          consent_text?: string | null
+          created_at?: string
+          email: string
+          first_name: string
+          id?: string
+          last_name: string
+          marketing_consent?: boolean
+        }
+        Update: {
+          consent_at?: string | null
+          consent_text?: string | null
+          created_at?: string
+          email?: string
+          first_name?: string
+          id?: string
+          last_name?: string
+          marketing_consent?: boolean
+        }
+        Relationships: []
+      }
       wifi_unifi_config: {
         Row: {
           access_enabled: boolean

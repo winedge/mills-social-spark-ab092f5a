@@ -41,7 +41,7 @@ export const Route = createFileRoute("/admin")({
 type Section =
   | "overview" | "reservations" | "spaces" | "menu" | "categories"
   | "party" | "sports" | "ufc" | "nfl" | "specials" | "pulse" | "marquee"
-  | "hero" | "messages" | "subscribers" | "contactinfo" | "settings" | "careers" | "applications" | "wifi";
+  | "hero" | "messages" | "subscribers" | "contactinfo" | "settings" | "careers" | "applications" | "wifi" | "wifiguests";
 
 type NavItem = { id: Section; label: string; icon: any };
 type NavGroup = { label: string; icon: any; children: NavItem[] };
@@ -83,6 +83,7 @@ const NAV: NavEntry[] = [
     label: "Contact", icon: Mail, children: [
       { id: "messages", label: "Contact Messages", icon: MessageCircle },
       { id: "subscribers", label: "Newsletter", icon: Mail },
+      { id: "wifiguests", label: "Wi-Fi Guests", icon: Mail },
       { id: "contactinfo", label: "Contact Details", icon: MapPin },
       { id: "wifi", label: "Guest Wi-Fi", icon: MapPin },
     ],
@@ -257,6 +258,7 @@ function Dashboard({ email }: { email: string }) {
           {section === "nfl" && <AdminNflSection />}
           {section === "messages" && <MessagesSection />}
           {section === "subscribers" && <SubscribersSection />}
+          {section === "wifiguests" && <WifiGuestsSection />}
           {section === "contactinfo" && <ContactInfoSection />}
           {section === "wifi" && <AdminWifiSection />}
           {section === "hero" && <HeroVideoUploader />}
@@ -2169,6 +2171,89 @@ function SubscribersSection() {
                   <td className="px-4 py-3 text-right">
                     <button onClick={() => remove(r.id)} className="inline-flex items-center gap-1.5 px-3 h-8 text-[10px] font-bold uppercase tracking-widest border border-border hover:border-red-500 hover:text-red-500">
                       <Trash2 className="size-3" /> Remove
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ================= WIFI GUESTS ================= */
+
+type WifiGuestRow = { id: string; first_name: string; last_name: string; email: string; marketing_consent: boolean; consent_text: string | null; consent_at: string | null; created_at: string };
+
+function WifiGuestsSection() {
+  const [rows, setRows] = useState<WifiGuestRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [q, setQ] = useState("");
+  const [optedOnly, setOptedOnly] = useState(false);
+
+  useEffect(() => {
+    (supabase as any).from("wifi_guests").select("*").order("created_at", { ascending: false })
+      .then(({ data }: { data: WifiGuestRow[] | null }) => { setRows(data ?? []); setLoading(false); });
+  }, []);
+
+  const remove = async (id: string) => {
+    if (!confirm("Delete this guest record?")) return;
+    await (supabase as any).from("wifi_guests").delete().eq("id", id);
+    setRows((r) => r.filter((x) => x.id !== id));
+  };
+
+  const term = q.trim().toLowerCase();
+  const filtered = rows.filter((r) => (!optedOnly || r.marketing_consent) && `${r.first_name} ${r.last_name} ${r.email}`.toLowerCase().includes(term));
+  const optedEmails = rows.filter((r) => r.marketing_consent).map((r) => r.email);
+  const exportCsv = () => {
+    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const lines = [["First name", "Last name", "Email", "Marketing consent", "Consent wording", "Consent time", "Signed in"].join(","),
+      ...filtered.map((r) => [r.first_name, r.last_name, r.email, r.marketing_consent ? "Yes" : "No", r.consent_text ?? "", r.consent_at ?? "", r.created_at].map(esc).join(","))];
+    const url = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
+    const a = document.createElement("a"); a.href = url; a.download = "wifi-guests.csv"; a.click(); URL.revokeObjectURL(url);
+  };
+
+  if (loading) return <div className="p-10 grid place-items-center"><Loader2 className="size-5 animate-spin text-accent" /></div>;
+
+  return (
+    <div className="space-y-4">
+      <FilterBar>
+        <SearchInput value={q} onChange={setQ} placeholder="Search name or email…" />
+        <label className="flex items-center gap-2 px-3 h-10 border border-border text-[10px] font-bold uppercase tracking-widest">
+          <input type="checkbox" checked={optedOnly} onChange={(e) => setOptedOnly(e.target.checked)} className="accent-accent" /> Opted in only
+        </label>
+        <button onClick={() => navigator.clipboard?.writeText(optedEmails.join(", "))} className="px-4 h-10 border border-border text-[10px] font-bold uppercase tracking-widest hover:border-accent">
+          Copy opted-in emails ({optedEmails.length})
+        </button>
+        <button onClick={exportCsv} className="px-4 h-10 border border-border text-[10px] font-bold uppercase tracking-widest hover:border-accent">Export CSV</button>
+      </FilterBar>
+      {filtered.length === 0 ? <Empty label="No Wi-Fi guests yet" /> : (
+        <div className="border border-border bg-surface/40 overflow-x-auto">
+          <table className="w-full min-w-[760px] text-sm">
+            <thead>
+              <tr className="border-b border-border bg-background/40">
+                <Th>Name</Th><Th>Email</Th><Th>Marketing consent</Th><Th>Signed in</Th><Th align="right">Actions</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((r) => (
+                <tr key={r.id} className="border-b border-border/60 last:border-b-0 hover:bg-muted/20">
+                  <td className="px-4 py-3">{r.first_name} {r.last_name}</td>
+                  <td className="px-4 py-3">{r.email}</td>
+                  <td className="px-4 py-3">
+                    {r.marketing_consent ? (
+                      <div title={r.consent_text ?? ""}>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-accent">Yes</span>
+                        {r.consent_at && <div className="font-mono text-[10px] text-muted-foreground">{new Date(r.consent_at).toLocaleString()}</div>}
+                      </div>
+                    ) : <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">No</span>}
+                  </td>
+                  <td className="px-4 py-3 font-mono text-[10px] uppercase tracking-widest text-muted-foreground whitespace-nowrap">{new Date(r.created_at).toLocaleString()}</td>
+                  <td className="px-4 py-3 text-right">
+                    <button onClick={() => remove(r.id)} className="inline-flex items-center gap-1.5 px-3 h-8 text-[10px] font-bold uppercase tracking-widest border border-border hover:border-destructive hover:text-destructive">
+                      <Trash2 className="size-3" /> Delete
                     </button>
                   </td>
                 </tr>
