@@ -1,4 +1,12 @@
 # Page and media updates
+
+## Backend transfer
+- [x] Inventory the current Cloud backend, migration files, environment names, and source row/file counts.
+- [ ] Export database and download every storage file. Blocked on the owner's Cloud export and storage downloads.
+- [ ] Restore and reconcile both migration histories in the destination. Blocked on export files and secure destination access.
+- [ ] Compare source/destination rows and files and test the destination. Blocked on destination restore.
+- [ ] Switch the app and sync the connection change to GitHub. Blocked on successful validation and written user confirmation; preserve current Cloud throughout.
+
 - [x] Explain which UniFi credentials belong in admin settings (no ISP credentials or account password).
 - [x] Add a privacy-first guest Wi-Fi sign-in page and prevent site tracking/widgets on that page.
 - [x] Connect guest sign-in to UniFi equipment with fail-closed network checks and privacy safeguards.
