@@ -167,12 +167,12 @@ function GuestWifiPage() {
             </fieldset>
 
             <div className="space-y-3">
-              <label className="flex cursor-pointer items-start gap-2.5 text-sm leading-5 text-foreground">
-                <input type="checkbox" name="marketingConsent" className="mt-0.5 size-4 shrink-0 accent-accent" />
+              <label className="flex cursor-pointer items-start gap-2 text-xs leading-[1.5] text-foreground">
+                <input type="checkbox" name="marketingConsent" className="mt-0.5 size-3.5 shrink-0 accent-accent" />
                 <span>Send me Mills Modern Social offers, events &amp; specials. Unsubscribe anytime.</span>
               </label>
-              <label className="flex cursor-pointer items-start gap-2.5 text-sm leading-5 text-foreground">
-                <input type="checkbox" name="smsConsent" className="mt-0.5 size-4 shrink-0 accent-accent" />
+              <label className="flex cursor-pointer items-start gap-2 text-xs leading-[1.5] text-foreground">
+                <input type="checkbox" name="smsConsent" className="mt-0.5 size-3.5 shrink-0 accent-accent" />
                 <span>I agree to receive recurring marketing texts from Mills Modern Social. Msg &amp; data rates may apply. Reply STOP to opt out.</span>
               </label>
             </div>
