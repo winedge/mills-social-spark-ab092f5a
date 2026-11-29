@@ -6,6 +6,7 @@ import { StorageImage, useStorageUrl } from "@/components/storage-image";
 import { heroVideoSource } from "@/lib/hero-video";
 import { AdminWifiSection } from "@/components/admin-wifi-section";
 import { AdminUnifiSettings } from "@/components/admin-unifi-settings";
+import { AdminCredentials } from "@/components/admin-credentials";
 import { AdminGalleryManager } from "@/components/admin-gallery-manager";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -41,7 +42,7 @@ export const Route = createFileRoute("/admin")({
 type Section =
   | "overview" | "reservations" | "spaces" | "menu" | "categories"
   | "party" | "sports" | "ufc" | "nfl" | "specials" | "pulse" | "marquee"
-  | "hero" | "messages" | "subscribers" | "contactinfo" | "settings" | "careers" | "applications" | "wifi" | "wifiguests";
+  | "hero" | "messages" | "subscribers" | "contactinfo" | "settings" | "careers" | "applications" | "wifi" | "wifiguests" | "credentials";
 
 type NavItem = { id: Section; label: string; icon: any };
 type NavGroup = { label: string; icon: any; children: NavItem[] };
@@ -94,7 +95,12 @@ const NAV: NavEntry[] = [
       { id: "applications", label: "Applications", icon: Users },
     ],
   },
-  { id: "settings", label: "Settings", icon: SettingsIcon },
+  {
+    label: "Settings", icon: SettingsIcon, children: [
+      { id: "settings", label: "General", icon: SettingsIcon },
+      { id: "credentials", label: "Credentials", icon: Shield },
+    ],
+  },
 ];
 
 const ALL_SECTIONS: NavItem[] = NAV.flatMap((e) => (isGroup(e) ? e.children : [e]));
@@ -266,6 +272,7 @@ function Dashboard({ email }: { email: string }) {
           {section === "pulse" && <PulseSection />}
           {section === "marquee" && <MarqueeSection />}
           {section === "settings" && <SettingsSection />}
+          {section === "credentials" && <AdminCredentials />}
           {section === "careers" && <CareersSection />}
           {section === "applications" && <ApplicationsSection />}
         </main>
