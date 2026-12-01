@@ -38,6 +38,22 @@ export function unifiBaseUrl(consoleId: string) {
   return `https://api.ui.com/v1/connector/consoles/${encodeURIComponent(consoleId)}/proxy/network/integration/v1`;
 }
 
+// Site Manager lists every console the key can reach; the connector needs the full host ID ("<hardware>:<number>").
+export const UNIFI_HOSTS_URL = "https://api.ui.com/v1/hosts?pageSize=100";
+
+// Match a short console ID (the part before ":") to exactly one full host ID returned by Site Manager.
+export function resolveUnifiHostId(savedId: string, hostsBody: unknown): string | null {
+  if (!hostsBody || typeof hostsBody !== "object" || !("data" in hostsBody) || !Array.isArray(hostsBody.data)) return null;
+  const ids = hostsBody.data.flatMap((h: unknown) =>
+    h && typeof h === "object" && "id" in h && typeof h.id === "string" && /^[A-Za-z0-9_:-]+$/.test(h.id) ? [h.id] : []);
+  const wanted = savedId.trim().toLowerCase();
+  if (!wanted) return null;
+  const exact = ids.find((id) => id.toLowerCase() === wanted);
+  if (exact && exact.includes(":")) return exact;
+  const prefixed = ids.filter((id) => id.toLowerCase().split(":")[0] === wanted.split(":")[0]);
+  return prefixed.length === 1 ? prefixed[0]! : null;
+}
+
 const errorFields = new Set(["code", "detail", "details", "error", "error_description", "errors", "message", "status", "type"]);
 
 function pickErrorFields(value: unknown, depth = 0): unknown {

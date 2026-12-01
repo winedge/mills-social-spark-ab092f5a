@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { defaultUnifiConfig, sanitizeUnifiErrorBody, unifiConfigSchema, unifiPublicView, unifiSitesUrl } from "./unifi-config";
+import { defaultUnifiConfig, sanitizeUnifiErrorBody, unifiConfigSchema, unifiPublicView, unifiSitesUrl, UNIFI_HOSTS_URL, resolveUnifiHostId } from "./unifi-config";
 
 export const getUnifiConfig = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -67,10 +67,27 @@ export const testUnifiConnection = createServerFn({ method: "POST" })
     let ok = false;
     let providerStatus: number | null = null;
     let providerError = "";
+    let consoleId: string = config.console_id;
     try {
       const { decryptUnifiKey } = await import("./unifi-crypto.server");
       const apiKey = await decryptUnifiKey(config.api_key_encrypted, secret);
-      const response = await fetch(unifiSitesUrl(config.console_id), {
+      if (!consoleId.includes(":")) {
+        try {
+          const hostsResponse = await fetch(UNIFI_HOSTS_URL, {
+            headers: { "X-API-Key": apiKey, Accept: "application/json" },
+            redirect: "manual", signal: AbortSignal.timeout(12000),
+          });
+          if (hostsResponse.ok) {
+            const resolved = resolveUnifiHostId(consoleId, await hostsResponse.json());
+            if (resolved) consoleId = resolved;
+          } else {
+            console.warn("UniFi host lookup failed", { status: hostsResponse.status });
+          }
+        } catch {
+          console.warn("UniFi host lookup request failed");
+        }
+      }
+      const response = await fetch(unifiSitesUrl(consoleId), {
         headers: { "X-API-Key": apiKey, Accept: "application/json" },
         redirect: "manual", signal: AbortSignal.timeout(12000),
       });
@@ -89,7 +106,9 @@ export const testUnifiConnection = createServerFn({ method: "POST" })
         providerError = sanitizeUnifiErrorBody(await response.text(), apiKey);
         console.warn("UniFi connection test failed", { status: providerStatus, body: providerError });
         if (response.status === 401 || response.status === 403) {
-          message = "UniFi rejected access. Check your API key and console permissions.";
+          message = consoleId.includes(":")
+            ? "UniFi rejected access. Check your API key and console permissions."
+            : "UniFi rejected access. The console ID looks incomplete: copy the full ID after /consoles/ in your Site Manager address, including the part after the colon.";
         } else if (response.status === 404) {
           message = "Console not found or remote API unavailable. Check the console ID and UniFi updates.";
         } else if (response.status === 429) {
@@ -102,7 +121,7 @@ export const testUnifiConnection = createServerFn({ method: "POST" })
     }
     const testedAt = new Date().toISOString();
     const { error: updateError } = await supabaseAdmin.from("wifi_unifi_config")
-      .update({ last_test_at: testedAt, last_test_ok: ok, ...(!ok ? { access_enabled: false } : {}) }).eq("id", 1).eq("updated_at", config.updated_at);
+      .update({ last_test_at: testedAt, last_test_ok: ok, ...(consoleId !== config.console_id ? { console_id: consoleId } : {}), ...(!ok ? { access_enabled: false } : {}) }).eq("id", 1).eq("updated_at", config.updated_at);
     if (updateError) throw new Error("Couldn't save the connection test result.");
-    return { ok, message, sites, testedAt, providerStatus, providerError };
+    return { ok, message, sites, testedAt, providerStatus, providerError, consoleId };
   });

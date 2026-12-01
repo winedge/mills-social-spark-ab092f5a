@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sanitizeUnifiErrorBody, unifiConfigSchema, unifiPublicView, unifiSitesUrl } from "./unifi-config";
+import { resolveUnifiHostId, sanitizeUnifiErrorBody, unifiConfigSchema, unifiPublicView, unifiSitesUrl } from "./unifi-config";
 import { encryptUnifiKey, decryptUnifiKey } from "./unifi-crypto.server";
 
 test("UniFi settings keep credentials out of the admin read response", () => {
@@ -37,4 +37,13 @@ test("UniFi API key is encrypted and rejects tampering", async () => {
   assert.notEqual(encrypted, fixture);
   assert.equal(await decryptUnifiKey(encrypted, "test-fixture-encryption-secret"), fixture);
   await assert.rejects(decryptUnifiKey(encrypted, "wrong-test-fixture"));
+});
+test("A short UniFi console ID resolves to the one full host ID Site Manager lists", () => {
+  const hosts = { data: [{ id: "AAA111:123456" }, { id: "BBB222:987654" }] };
+  assert.equal(resolveUnifiHostId("AAA111", hosts), "AAA111:123456");
+  assert.equal(resolveUnifiHostId("aaa111", hosts), "AAA111:123456");
+  assert.equal(resolveUnifiHostId("AAA111:123456", hosts), "AAA111:123456");
+  assert.equal(resolveUnifiHostId("CCC333", hosts), null);
+  assert.equal(resolveUnifiHostId("AAA111", { data: [{ id: "AAA111:1" }, { id: "AAA111:2" }] }), null);
+  assert.equal(resolveUnifiHostId("AAA111", { data: [{ id: "https://evil.example" }] }), null);
 });

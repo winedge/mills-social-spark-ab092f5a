@@ -62,7 +62,7 @@ export function AdminUnifiSettings() {
         <label className="block space-y-2 text-sm"><span>UniFi console ID</span>
           <input className={field} autoComplete="off" value={config.consoleId} maxLength={200} placeholder="Console ID from your UniFi Site Manager URL" onChange={(e) => { update({ consoleId: e.target.value, accessEnabled: false }); setSites([]); }} />
         </label>
-        <p className="text-xs leading-5 text-muted-foreground">Open your console at unifi.ui.com. Copy the ID following /consoles/ in its address. Remote Management and the UniFi Connector must be supported and enabled; a local address such as 192.168.1.1 cannot be reached by this website.</p>
+        <p className="text-xs leading-5 text-muted-foreground">Open your console at unifi.ui.com. Copy the full ID following /consoles/ in its address, including the part after the colon. If it is missing, Test connection looks it up automatically. Remote Management and the UniFi Connector must be supported and enabled; a local address such as 192.168.1.1 cannot be reached by this website.</p>
         <label className="block space-y-2 text-sm"><span className="flex items-center gap-2"><KeyRound className="size-4" />UniFi API key</span>
           <input type="password" autoComplete="new-password" className={field} value={key} placeholder={config.hasApiKey ? "Key saved. Leave blank to keep it." : "Paste your UniFi API key"} onChange={(e) => { setKey(e.target.value); update({ accessEnabled: false }); }} />
         </label>
@@ -91,7 +91,7 @@ export function AdminUnifiSettings() {
             try {
               const result = await test(); setSites(result.sites); setMessage(result.message);
               setDiagnostic(result.providerStatus ? `UniFi returned HTTP ${result.providerStatus}${result.providerError ? `: ${result.providerError}` : "."}` : result.providerError);
-              setConfig((s) => s ? { ...s, lastTestAt: result.testedAt, lastTestOk: result.ok, accessEnabled: result.ok && s.accessEnabled } : s);
+              setConfig((s) => s ? { ...s, consoleId: result.consoleId, lastTestAt: result.testedAt, lastTestOk: result.ok, accessEnabled: result.ok && s.accessEnabled } : s);
             } catch { setMessage("Couldn't test the connection. Save your settings and check the UniFi key and remote access."); }
             finally { setBusy(false); }
           }}><Radio className="size-4" />Test connection</Button>
