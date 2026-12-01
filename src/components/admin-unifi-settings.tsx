@@ -18,6 +18,7 @@ export function AdminUnifiSettings() {
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [message, setMessage] = useState("");
+  const [diagnostic, setDiagnostic] = useState("");
   const [sites, setSites] = useState<{ id: string; name: string }[]>([]);
 
   useEffect(() => {
@@ -28,13 +29,13 @@ export function AdminUnifiSettings() {
 
   const update = (values: Partial<UnifiConfigView>) => {
     if (!config) return;
-    setConfig({ ...config, ...values }); setDirty(true); setMessage("");
+    setConfig({ ...config, ...values }); setDirty(true); setMessage(""); setDiagnostic("");
   };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!config) return;
-    setBusy(true); setMessage("");
+    setBusy(true); setMessage(""); setDiagnostic("");
     try {
       const saved = await save({ data: { consoleId: config.consoleId, siteId: config.siteId, sessionMinutes: config.sessionMinutes, apiKey: key, accessEnabled: config.accessEnabled, privacyReviewed: config.privacyReviewed } });
       setConfig(saved);
@@ -86,9 +87,10 @@ export function AdminUnifiSettings() {
         <div className="flex flex-wrap gap-3">
           <Button type="submit" disabled={busy}><Save className="size-4" />{busy ? "Please wait…" : "Save UniFi configuration"}</Button>
           <Button type="button" variant="outline" disabled={busy || dirty || !config.hasApiKey || !config.consoleId} onClick={async () => {
-            setBusy(true); setMessage("");
+            setBusy(true); setMessage(""); setDiagnostic("");
             try {
               const result = await test(); setSites(result.sites); setMessage(result.message);
+              setDiagnostic(result.providerStatus ? `UniFi returned HTTP ${result.providerStatus}${result.providerError ? `: ${result.providerError}` : "."}` : result.providerError);
               setConfig((s) => s ? { ...s, lastTestAt: result.testedAt, lastTestOk: result.ok, accessEnabled: result.ok && s.accessEnabled } : s);
             } catch { setMessage("Couldn't test the connection. Save your settings and check the UniFi key and remote access."); }
             finally { setBusy(false); }
@@ -106,6 +108,7 @@ export function AdminUnifiSettings() {
         {dirty && <p className="text-xs text-muted-foreground">Save changes before testing the connection.</p>}
       </form>}
       {message && <p role="status" className="text-sm text-accent">{message}</p>}
+      {diagnostic && <p role="status" className="break-words rounded-md border border-border bg-background p-3 font-mono text-xs leading-5 text-foreground">{diagnostic}</p>}
       <div className="space-y-3 border-t border-border pt-5 text-sm">
         <h3 className="font-semibold">External portal setup</h3>
         <div className="flex min-w-0 items-center gap-2">

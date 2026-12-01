@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { unifiConfigSchema, unifiPublicView, unifiSitesUrl } from "./unifi-config";
+import { sanitizeUnifiErrorBody, unifiConfigSchema, unifiPublicView, unifiSitesUrl } from "./unifi-config";
 import { encryptUnifiKey, decryptUnifiKey } from "./unifi-crypto.server";
 
 test("UniFi settings keep credentials out of the admin read response", () => {
@@ -23,6 +23,12 @@ test("UniFi settings reject invalid session lengths", () => {
   assert.equal(unifiConfigSchema.safeParse({ ...base, sessionMinutes: 1440 }).success, true);
   assert.equal(unifiConfigSchema.safeParse({ ...base, sessionMinutes: 14 }).success, false);
   assert.equal(unifiConfigSchema.safeParse({ ...base, sessionMinutes: 1441 }).success, false);
+});
+test("UniFi diagnostics preserve the provider error and redact credentials", () => {
+  const fixture = "test-fixture-not-a-provider-key";
+  assert.equal(sanitizeUnifiErrorBody(JSON.stringify({ code: 401, message: "Invalid API key", apiKey: fixture, private: "hidden" }), fixture), '{"code":401,"message":"Invalid API key"}');
+  assert.equal(sanitizeUnifiErrorBody(`Bearer ${fixture}`, fixture), "Bearer [redacted]");
+  assert.equal(sanitizeUnifiErrorBody("", fixture), "No response body.");
 });
 test("UniFi API key is encrypted and rejects tampering", async () => {
   // Synthetic test fixtures only, never production secrets.

@@ -38,6 +38,35 @@ export function unifiBaseUrl(consoleId: string) {
   return `https://api.ui.com/v1/connector/consoles/${encodeURIComponent(consoleId)}/proxy/network/integration/v1`;
 }
 
+const errorFields = new Set(["code", "detail", "details", "error", "error_description", "errors", "message", "status", "type"]);
+
+function pickErrorFields(value: unknown, depth = 0): unknown {
+  if (value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean") return value;
+  if (depth > 3) return undefined;
+  if (Array.isArray(value)) return value.slice(0, 5).map((item) => pickErrorFields(item, depth + 1)).filter((item) => item !== undefined);
+  if (typeof value !== "object") return undefined;
+  return Object.fromEntries(Object.entries(value).flatMap(([key, item]) => {
+    if (!errorFields.has(key.toLowerCase())) return [];
+    const picked = pickErrorFields(item, depth + 1);
+    return picked === undefined ? [] : [[key, picked]];
+  }));
+}
+
+// Return useful provider diagnostics without logging credentials or unrelated response data.
+export function sanitizeUnifiErrorBody(body: string, apiKey: string) {
+  const redacted = body.replaceAll(apiKey, "[redacted]")
+    .replace(/(authorization|x-api-key|api[-_ ]?key|access[-_ ]?token|secret|password|cookie)(\s*["']?\s*[:=]\s*["']?)[^,"'\s}]+/gi, "$1$2[redacted]")
+    .replace(/Bearer\s+[^\s,"}]+/gi, "Bearer [redacted]");
+  try {
+    const picked = pickErrorFields(JSON.parse(redacted));
+    if (picked && typeof picked === "object" && Object.keys(picked).length > 0) return JSON.stringify(picked).slice(0, 1000);
+    if (typeof picked === "string") return picked.slice(0, 500);
+    return "Unrecognized JSON error response.";
+  } catch {
+    return redacted.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 500) || "No response body.";
+  }
+}
+
 export function unifiPublicView(row: {
   console_id: string; site_id: string; session_minutes: number;
   api_key_encrypted: string; last_test_at: string | null; last_test_ok: boolean;

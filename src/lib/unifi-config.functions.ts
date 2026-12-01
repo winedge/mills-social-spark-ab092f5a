@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { defaultUnifiConfig, unifiConfigSchema, unifiPublicView, unifiSitesUrl } from "./unifi-config";
+import { defaultUnifiConfig, sanitizeUnifiErrorBody, unifiConfigSchema, unifiPublicView, unifiSitesUrl } from "./unifi-config";
 
 export const getUnifiConfig = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -65,6 +65,8 @@ export const testUnifiConnection = createServerFn({ method: "POST" })
     let message = "Unable to reach UniFi. Check remote access, console compatibility and your API key.";
     let sites: { id: string; name: string }[] = [];
     let ok = false;
+    let providerStatus: number | null = null;
+    let providerError = "";
     try {
       const { decryptUnifiKey } = await import("./unifi-crypto.server");
       const apiKey = await decryptUnifiKey(config.api_key_encrypted, secret);
@@ -82,19 +84,25 @@ export const testUnifiConnection = createServerFn({ method: "POST" })
           ok = sites.length > 0 && (!config.site_id || sites.some((s) => s.id === config.site_id));
           message = ok ? "UniFi is reachable. Select your restaurant site, save and test again before enabling guest access. This test does not authorize devices." : "No matching site found. Check the site ID and API key permissions.";
         }
-      } else if (response.status === 401 || response.status === 403) {
-        message = "UniFi rejected access. Check your API key and console permissions.";
-      } else if (response.status === 404) {
-        message = "Console not found or remote API unavailable. Check the console ID and UniFi updates.";
-      } else if (response.status === 429) {
-        message = "UniFi has temporarily limited requests. Please try again later.";
+      } else {
+        providerStatus = response.status;
+        providerError = sanitizeUnifiErrorBody(await response.text(), apiKey);
+        console.warn("UniFi connection test failed", { status: providerStatus, body: providerError });
+        if (response.status === 401 || response.status === 403) {
+          message = "UniFi rejected access. Check your API key and console permissions.";
+        } else if (response.status === 404) {
+          message = "Console not found or remote API unavailable. Check the console ID and UniFi updates.";
+        } else if (response.status === 429) {
+          message = "UniFi has temporarily limited requests. Please try again later.";
+        }
       }
-    } catch {
-      // Never log provider responses or errors containing credentials.
+    } catch (error) {
+      providerError = "UniFi did not return an HTTP response.";
+      console.warn("UniFi connection test request failed", { errorType: error instanceof Error ? error.name : "Unknown" });
     }
     const testedAt = new Date().toISOString();
     const { error: updateError } = await supabaseAdmin.from("wifi_unifi_config")
       .update({ last_test_at: testedAt, last_test_ok: ok, ...(!ok ? { access_enabled: false } : {}) }).eq("id", 1).eq("updated_at", config.updated_at);
     if (updateError) throw new Error("Couldn't save the connection test result.");
-    return { ok, message, sites, testedAt };
+    return { ok, message, sites, testedAt, providerStatus, providerError };
   });
