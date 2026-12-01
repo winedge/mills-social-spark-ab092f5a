@@ -7,7 +7,7 @@ import { getUnifiConfig, saveUnifiConfig, testUnifiConnection } from "@/lib/unif
 import { saveUnifiConfigWithDeferredActivation, type UnifiConfigView } from "@/lib/unifi-config";
 
 const field = "h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-const portalUrl = "https://mills-social-spark.lovable.app/wifi";
+const portalUrl = "https://demo.millsmodernsocial.com/wifi";
 
 export function AdminUnifiSettings() {
   const load = useServerFn(getUnifiConfig);
