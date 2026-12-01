@@ -10,6 +10,21 @@ export const unifiConfigSchema = z.object({
   privacyReviewed: z.boolean().default(false),
 }).refine((s) => !s.apiKey || !!s.consoleId, "Enter a console ID before saving an API key.");
 
+export const UNIFI_ACTIVATION_REQUIRED_ERROR = "Save and test the restaurant site, then complete the privacy review before enabling guest access.";
+
+export function isUnifiActivationRequiredError(error: unknown) {
+  return error instanceof Error && error.message === UNIFI_ACTIVATION_REQUIRED_ERROR;
+}
+
+export async function saveUnifiConfigWithDeferredActivation<T>(requestedAccess: boolean, persist: (accessEnabled: boolean) => Promise<T>) {
+  try {
+    return { saved: await persist(requestedAccess), activationDeferred: false };
+  } catch (error) {
+    if (!requestedAccess || !isUnifiActivationRequiredError(error)) throw error;
+    return { saved: await persist(false), activationDeferred: true };
+  }
+}
+
 export type UnifiConfigInput = z.input<typeof unifiConfigSchema>;
 export type UnifiConfigView = {
   consoleId: string;

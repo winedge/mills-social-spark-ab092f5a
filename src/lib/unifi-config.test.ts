@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resolveUnifiHostId, sanitizeUnifiErrorBody, unifiConfigSchema, unifiPublicView, unifiSitesUrl } from "./unifi-config";
+import { isUnifiActivationRequiredError, resolveUnifiHostId, sanitizeUnifiErrorBody, saveUnifiConfigWithDeferredActivation, UNIFI_ACTIVATION_REQUIRED_ERROR, unifiConfigSchema, unifiPublicView, unifiSitesUrl } from "./unifi-config";
 import { encryptUnifiKey, decryptUnifiKey } from "./unifi-crypto.server";
 
 test("UniFi settings keep credentials out of the admin read response", () => {
@@ -16,6 +16,29 @@ test("UniFi credentials are only sent to Ubiquiti's fixed API origin", () => {
   assert.equal(unifiConfigSchema.safeParse({ consoleId: "console:123", siteId: "", sessionMinutes: 240 }).success, true);
   assert.throws(() => unifiSitesUrl("../../evil.example"));
   assert.throws(() => unifiSitesUrl("https://evil.example"));
+});
+test("Only the activation prerequisite error allows configuration to save with guest access off", () => {
+  assert.equal(isUnifiActivationRequiredError(new Error(UNIFI_ACTIVATION_REQUIRED_ERROR)), true);
+  assert.equal(isUnifiActivationRequiredError(new Error("Couldn't save UniFi settings.")), false);
+  assert.equal(isUnifiActivationRequiredError(UNIFI_ACTIVATION_REQUIRED_ERROR), false);
+});
+test("A blocked activation still saves configuration with guest access off", async () => {
+  const attempts: boolean[] = [];
+  const result = await saveUnifiConfigWithDeferredActivation(true, async (accessEnabled) => {
+    attempts.push(accessEnabled);
+    if (accessEnabled) throw new Error(UNIFI_ACTIVATION_REQUIRED_ERROR);
+    return { accessEnabled };
+  });
+  assert.deepEqual(attempts, [true, false]);
+  assert.deepEqual(result, { saved: { accessEnabled: false }, activationDeferred: true });
+});
+test("Other configuration save failures are not hidden by the activation fallback", async () => {
+  await assert.rejects(saveUnifiConfigWithDeferredActivation(true, async () => {
+    throw new Error("Couldn't save UniFi settings.");
+  }), /Couldn't save UniFi settings/);
+  await assert.rejects(saveUnifiConfigWithDeferredActivation(false, async () => {
+    throw new Error(UNIFI_ACTIVATION_REQUIRED_ERROR);
+  }));
 });
 test("UniFi settings reject invalid session lengths", () => {
   const base = { consoleId: "console", siteId: "" };

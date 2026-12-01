@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { defaultUnifiConfig, sanitizeUnifiErrorBody, unifiConfigSchema, unifiPublicView, unifiSitesUrl, UNIFI_HOSTS_URL, resolveUnifiHostId } from "./unifi-config";
+import { defaultUnifiConfig, sanitizeUnifiErrorBody, unifiConfigSchema, unifiPublicView, unifiSitesUrl, UNIFI_ACTIVATION_REQUIRED_ERROR, UNIFI_HOSTS_URL, resolveUnifiHostId } from "./unifi-config";
 
 export const getUnifiConfig = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -33,7 +33,7 @@ export const saveUnifiConfig = createServerFn({ method: "POST" })
     const connectionChanged = previous?.console_id !== data.consoleId || previous?.site_id !== data.siteId || !!data.apiKey || data.removeKey;
     if (data.accessEnabled) {
       if (connectionChanged || !previous?.last_test_ok || !data.siteId || !encrypted || !data.privacyReviewed) {
-        throw new Error("Save and test the restaurant site, then complete the privacy review before enabling guest access.");
+        throw new Error(UNIFI_ACTIVATION_REQUIRED_ERROR);
       }
       const { data: settings } = await supabaseAdmin.storage.from("site-media").download("wifi/settings.json");
       const raw: unknown = settings ? JSON.parse(await settings.text()) : null;

@@ -4,7 +4,7 @@ import { Check, Copy, KeyRound, Loader2, Radio, Save, ShieldCheck, Trash2 } from
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { getUnifiConfig, saveUnifiConfig, testUnifiConnection } from "@/lib/unifi-config.functions";
-import type { UnifiConfigView } from "@/lib/unifi-config";
+import { saveUnifiConfigWithDeferredActivation, type UnifiConfigView } from "@/lib/unifi-config";
 
 const field = "h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const portalUrl = "https://mills-social-spark.lovable.app/wifi";
@@ -37,9 +37,13 @@ export function AdminUnifiSettings() {
     if (!config) return;
     setBusy(true); setMessage(""); setDiagnostic("");
     try {
-      const saved = await save({ data: { consoleId: config.consoleId, siteId: config.siteId, sessionMinutes: config.sessionMinutes, apiKey: key, accessEnabled: config.accessEnabled, privacyReviewed: config.privacyReviewed } });
+      const persist = (accessEnabled: boolean) => save({ data: { consoleId: config.consoleId, siteId: config.siteId, sessionMinutes: config.sessionMinutes, apiKey: key, accessEnabled, privacyReviewed: config.privacyReviewed } });
+      const { saved, activationDeferred } = await saveUnifiConfigWithDeferredActivation<UnifiConfigView>(config.accessEnabled, persist);
       setConfig(saved);
-      setKey(""); setDirty(false); setMessage(saved.accessEnabled ? "UniFi settings saved. Guest sign-in is enabled; verify internet access on the restaurant Wi-Fi." : "UniFi settings saved. Guest access is inactive.");
+      setKey(""); setDirty(false);
+      setMessage(activationDeferred
+        ? "UniFi settings saved. Guest access remains off. Test the restaurant site and complete the privacy review, then enable guest sign-in and save again."
+        : saved.accessEnabled ? "UniFi settings saved. Guest sign-in is enabled; verify internet access on the restaurant Wi-Fi." : "UniFi settings saved. Guest access is inactive.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Couldn't save UniFi settings. Please try again."); }
     finally { setBusy(false); }
   };
