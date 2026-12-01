@@ -14,7 +14,7 @@ import {
   Trash2, Check, LayoutDashboard, UtensilsCrossed, PartyPopper, Trophy,
   Settings as SettingsIcon, Menu as MenuIcon, X, Plus, Pencil, Save,
   MessageCircle, Search, ChevronRight, Sparkles, FolderTree, Eye, Activity,
-  TrendingUp, Tv, CalendarClock, Upload, Briefcase, FileText,
+  TrendingUp, Tv, CalendarClock, Upload, Briefcase, FileText, Radio,
 } from "lucide-react";
 
 import logo from "@/assets/mills-logo.png";
@@ -42,7 +42,7 @@ export const Route = createFileRoute("/admin")({
 type Section =
   | "overview" | "reservations" | "spaces" | "menu" | "categories"
   | "party" | "sports" | "ufc" | "nfl" | "specials" | "pulse" | "marquee"
-  | "hero" | "messages" | "subscribers" | "contactinfo" | "settings" | "careers" | "applications" | "wifi" | "wifiguests" | "credentials";
+  | "hero" | "messages" | "subscribers" | "contactinfo" | "settings" | "unifi" | "careers" | "applications" | "wifi" | "wifiguests" | "credentials";
 
 type NavItem = { id: Section; label: string; icon: any };
 type NavGroup = { label: string; icon: any; children: NavItem[] };
@@ -98,6 +98,7 @@ const NAV: NavEntry[] = [
   {
     label: "Settings", icon: SettingsIcon, children: [
       { id: "settings", label: "General", icon: SettingsIcon },
+      { id: "unifi", label: "Wi-Fi Connection", icon: Radio },
       { id: "credentials", label: "Credentials", icon: Shield },
     ],
   },
@@ -272,6 +273,7 @@ function Dashboard({ email }: { email: string }) {
           {section === "pulse" && <PulseSection />}
           {section === "marquee" && <MarqueeSection />}
           {section === "settings" && <SettingsSection />}
+          {section === "unifi" && <AdminUnifiSettings />}
           {section === "credentials" && <AdminCredentials />}
           {section === "careers" && <CareersSection />}
           {section === "applications" && <ApplicationsSection />}
@@ -1415,7 +1417,6 @@ function SettingsSection() {
     <div className="max-w-2xl space-y-6">
       <FeatureToggles />
       <HeroVideoUploader />
-      <AdminUnifiSettings />
       <form onSubmit={save} className="space-y-6 border border-border bg-surface/40 p-6">
         <div>
           <label className="block">
