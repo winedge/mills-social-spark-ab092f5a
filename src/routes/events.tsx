@@ -44,10 +44,19 @@ function EventsPage() {
 
       <main className="flex-grow pb-24">
         {/* Hero Section: animated background edge to edge, with a dark overlay so the text stays readable */}
-        <section className="relative isolate overflow-hidden border-b border-border mb-16 md:mb-20">
+        <section className="relative isolate overflow-hidden mb-16 md:mb-20">
           <BlobDotsBackground />
           <div aria-hidden="true" className="absolute inset-0 z-[2] bg-black/60 md:bg-transparent md:bg-gradient-to-r md:from-black/75 md:via-black/45 md:to-black/10" />
-          <div className="relative z-10 max-w-7xl mx-auto px-6 pt-20 md:pt-32 pb-16 md:pb-24 animate-slide-up">
+          {/* Soft bottom edge: the animation blurs and fades into the page instead of ending on a hard line */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] h-40 md:h-56 backdrop-blur-md [mask-image:linear-gradient(to_bottom,transparent,black)]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] h-40 md:h-56 bg-gradient-to-b from-transparent to-background"
+          />
+          <div className="relative z-10 max-w-7xl mx-auto px-6 pt-20 md:pt-32 pb-24 md:pb-36 animate-slide-up">
             <span className="font-mono text-accent text-xs md:text-sm mb-3 tracking-[0.3em] uppercase block">
               Experience The Pulse
             </span>
