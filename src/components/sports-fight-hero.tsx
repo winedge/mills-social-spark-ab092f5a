@@ -128,11 +128,11 @@ export function SportsFightHero({ fallback }: { fallback: ReactNode }) {
               Reserve a table
             </button>
           </div>
+          <Countdown iso={event.dateTime} live={live} />
         </div>
 
         <div className="fight-hero-bottom">
           <Corner fighter={main.fighterA} side="left" />
-          <Countdown iso={event.dateTime} live={live} />
           <Corner fighter={main.fighterB} side="right" />
         </div>
       </div>

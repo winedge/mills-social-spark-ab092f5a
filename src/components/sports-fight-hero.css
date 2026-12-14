@@ -106,7 +106,7 @@
   position: absolute;
   z-index: -1;
   width: min(60rem, 100%);
-  height: 28rem;
+  height: 34rem;
   background: radial-gradient(ellipse at center, rgb(3 4 14 / 0.78), transparent 68%);
 }
 
@@ -238,10 +238,10 @@
 }
 
 .fight-hero-clock {
-  grid-column: 2;
   display: flex;
   align-items: center;
   gap: 0.9rem;
+  margin-top: 1.5rem;
 }
 .fight-hero-clock-icon {
   display: grid;
@@ -366,10 +366,7 @@
     grid-template-columns: 1fr;
     justify-items: center;
     margin-top: 0;
-    padding-top: 10rem;
-  }
-  .fight-hero-clock {
-    grid-column: 1;
+    padding-top: 12.5rem;
   }
   .fight-hero-clock-digits {
     font-size: 2rem;
