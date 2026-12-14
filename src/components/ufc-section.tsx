@@ -432,7 +432,10 @@ export function UfcSection() {
   const { data, dataUpdatedAt, isFetching } = useSuspenseQuery(ufcQueryOptions);
   const { data: streamedIds, isPending: streamedPending } = useQuery(streamedQueryOptions);
   const allow = new Set(streamedIds ?? []);
-  const keep = (e: UfcEvent) => allow.has(e.eventId);
+  // Cards the bar picked in admin win; with no picks in the current feed, show every card.
+  const everyCard = [...(data.live ?? []), ...(data.upcoming ?? []), ...(data.recent ?? [])];
+  const hasPicks = everyCard.some((e) => allow.has(e.eventId));
+  const keep = (e: UfcEvent) => !hasPicks || allow.has(e.eventId);
   const live = (data.live ?? []).filter(keep);
   const upcoming = (data.upcoming ?? []).filter(keep);
   const recent = (data.recent ?? []).filter(keep);
@@ -456,7 +459,7 @@ export function UfcSection() {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-12 gap-6">
           <div className="max-w-2xl">
             <span className="font-mono text-accent text-xs tracking-[0.3em] block mb-3">
-              OCTAGON HQ · POWERED BY API-SPORTS
+              OCTAGON HQ · LIVE CARD FEED
             </span>
             <h3 className="font-display text-5xl md:text-6xl uppercase mb-4">
               UFC <span className="text-accent">fight nights</span>

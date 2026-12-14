@@ -1,16 +1,32 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Menu, X, Instagram, Facebook, Music2 } from "lucide-react";
 import millsLogo from "@/assets/mills-logo.png.asset.json";
 import { openReservation } from "@/components/reservation-modal";
 import { useContactInfo } from "@/lib/content";
+import { getTickerGames, type TickerItem } from "@/lib/scoreboard.functions";
 
-const tickerItems = [
-  "LIVE: SUNS @ BUCKS · Q3 84-79",
-  "UPCOMING: ASU vs ARIZONA · SAT 7PM",
-  "HAPPY HOUR · MON to WED · 4 to 7PM",
-  "UFC FIGHT NIGHT · EVERY SATURDAY · NO COVER",
+/** Venue promos, always shown; live scores and kickoffs are mixed in from the sports feed. */
+const venueLines: TickerItem[] = [
+  { id: "happy-hour", text: "HAPPY HOUR · MON to WED · 4 to 7PM", live: false },
+  { id: "ufc-night", text: "UFC FIGHT NIGHT · EVERY SATURDAY · NO COVER", live: false },
 ];
+
+function useTickerItems(): TickerItem[] {
+  const { data } = useQuery({
+    queryKey: ["ticker", "games"],
+    queryFn: () => getTickerGames(),
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
+  const games = data?.items;
+  return useMemo(() => {
+    if (!games?.length) return venueLines;
+    const half = Math.ceil(games.length / 2);
+    return [venueLines[0], ...games.slice(0, half), venueLines[1], ...games.slice(half)];
+  }, [games]);
+}
 
 const navLinks = [
   { to: "/", label: "Home" },
@@ -33,6 +49,7 @@ export function SiteHeader({
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const contact = useContactInfo();
+  const tickerItems = useTickerItems();
 
   useEffect(() => {
     if (!overlay) return;
@@ -64,7 +81,10 @@ export function SiteHeader({
           <div className="overflow-hidden whitespace-nowrap py-2 bg-accent text-primary-foreground font-mono text-[10px] font-bold uppercase tracking-widest">
             <div className="inline-block animate-marquee">
               {[...tickerItems, ...tickerItems].map((t, i) => (
-                <span key={i} className="mx-6">{t}</span>
+                <span key={`${t.id}-${i}`} className="mx-6">
+                  {t.live && <span aria-hidden className="mr-2 inline-block size-1.5 rounded-full bg-red-600 animate-pulse" />}
+                  {t.text}
+                </span>
               ))}
             </div>
           </div>

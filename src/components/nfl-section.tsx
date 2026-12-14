@@ -201,7 +201,9 @@ export function NflSection() {
   const allow = new Set(streamedIds ?? []);
 
   const pool = [...data.live, ...data.upcoming, ...data.recent];
-  const featured = pool.filter((g) => allow.has(g.gameId));
+  // Games the bar picked in admin come first; with no picks, show what is on now and what kicks off next.
+  const picked = pool.filter((g) => allow.has(g.gameId));
+  const featured = picked.length > 0 ? picked : [...data.live, ...data.upcoming];
   const loading = streamedPending;
 
 
