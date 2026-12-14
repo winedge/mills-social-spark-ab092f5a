@@ -42,24 +42,25 @@ function EventsPage() {
     <div className="bg-background text-foreground font-body min-h-screen flex flex-col">
       <SiteHeader />
 
-      <main className="flex-grow pt-20 md:pt-32 pb-24 px-6">
-        <div className="max-w-7xl mx-auto">
-          {/* Hero Section */}
-          <div className="relative isolate mb-16 overflow-hidden rounded-sm border border-border px-6 py-12 md:px-12 md:py-16 animate-slide-up">
-            <BlobDotsBackground />
-            <div className="relative z-10">
+      <main className="flex-grow pb-24">
+        {/* Hero Section: animated background edge to edge, with a dark overlay so the text stays readable */}
+        <section className="relative isolate overflow-hidden border-b border-border mb-16 md:mb-20">
+          <BlobDotsBackground />
+          <div aria-hidden="true" className="absolute inset-0 z-[2] bg-black/60 md:bg-transparent md:bg-gradient-to-r md:from-black/75 md:via-black/45 md:to-black/10" />
+          <div className="relative z-10 max-w-7xl mx-auto px-6 pt-20 md:pt-32 pb-16 md:pb-24 animate-slide-up">
             <span className="font-mono text-accent text-xs md:text-sm mb-3 tracking-[0.3em] uppercase block">
               Experience The Pulse
             </span>
             <h1 className="font-display text-5xl md:text-7xl lg:text-8xl uppercase leading-[0.9] tracking-tighter mb-6">
               Events & <span className="text-accent">Atmosphere</span>
             </h1>
-            <p className="text-foreground/85 max-w-2xl text-lg md:text-xl">
+            <p className="text-foreground/90 max-w-2xl text-lg md:text-xl">
               From high-energy live music and trivia showdowns to the biggest game day celebrations in Tempe, there's always something happening at Mill's.
             </p>
-            </div>
           </div>
+        </section>
 
+        <div className="max-w-7xl mx-auto px-6">
           <section id="upcoming-events" className="mb-20" aria-label="Upcoming events">
             <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
               <div>
