@@ -60,6 +60,10 @@
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  /* Black shadow under and around the fighters lifts them off the background. It sits on this wrapper,
+     not on each photo, because the photos' fade-out mask would clip a shadow that spills past their edges. */
+  filter: drop-shadow(0 0 8px rgb(0 0 0 / 0.85)) drop-shadow(0 0 34px rgb(0 0 0 / 0.85))
+    drop-shadow(0 28px 30px rgb(0 0 0 / 0.9));
 }
 .fight-hero-fighter {
   position: absolute;
@@ -650,6 +654,10 @@
 @media (max-width: 640px) {
   .fight-hero {
     --slide: 62vw;
+  }
+  .fight-hero-fighters {
+    filter: drop-shadow(0 0 6px rgb(0 0 0 / 0.85)) drop-shadow(0 0 20px rgb(0 0 0 / 0.85))
+      drop-shadow(0 14px 16px rgb(0 0 0 / 0.9));
   }
 }
 
