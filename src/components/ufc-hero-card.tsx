@@ -1,4 +1,5 @@
-import { CalendarDays, Clock, MapPin, Target } from "lucide-react";
+import { useId, useState } from "react";
+import { CalendarDays, ChevronDown, Clock, MapPin } from "lucide-react";
 import type { UfcEvent, UfcFighter } from "@/lib/ufc.functions";
 import { arizonaWhen } from "@/lib/sports-feed";
 import { FighterImage } from "@/components/fighter-image";
@@ -21,8 +22,10 @@ function FighterPanel({ fighter, corner }: { fighter: UfcFighter | null; corner:
   const hasRecord = !!fighter && (fighter.wins !== null || fighter.losses !== null);
   return (
     <div className={`ufc-fighter ufc-fighter--${corner}`}>
-      <div className="ufc-fighter-smear" aria-hidden="true" />
-      <FighterImage fighter={fighter} className="ufc-fighter-photo" fallbackClassName="ufc-fighter-initial" />
+      <div className="ufc-fighter-stage">
+        <div className="ufc-fighter-smear" aria-hidden="true" />
+        <FighterImage fighter={fighter} className="ufc-fighter-photo" fallbackClassName="ufc-fighter-initial" />
+      </div>
       <div className="ufc-fighter-name">
         {first && <span className="ufc-fighter-first">{first}</span>}
         <span className={`ufc-fighter-last ${fighter?.winner ? "ufc-fighter-last--winner" : ""}`}>{last}</span>
@@ -36,27 +39,25 @@ function FighterPanel({ fighter, corner }: { fighter: UfcFighter | null; corner:
   );
 }
 
-function DetailRow({ icon: Icon, label, value, note }: { icon: typeof Clock; label: string; value: string; note?: string | null }) {
+function Chip({ icon: Icon, children }: { icon: typeof Clock; children: React.ReactNode }) {
   return (
-    <div className="ufc-detail-row">
-      <Icon className="ufc-detail-icon" aria-hidden="true" />
-      <span className="ufc-detail-label">{label}</span>
-      <span className="ufc-detail-value">
-        {value}
-        {note && <small>{note}</small>}
-      </span>
-    </div>
+    <li className="ufc-chip">
+      <Icon aria-hidden="true" />
+      <span>{children}</span>
+    </li>
   );
 }
 
-/** The big card for the next (or live) fight night. */
+/** The card for the next (or live) fight night: compact banner, full card behind a button. */
 export function UfcHeroCard({ event, live }: { event: UfcEvent; live?: boolean }) {
   const main = event.mainEvent;
   const { prefix, left, right } = splitTitle(event.name);
   const start = arizonaWhen(event.dateTime);
   const mainCard = event.mainCardAt && event.mainCardAt !== event.dateTime ? arizonaWhen(event.mainCardAt) : null;
   const division = main?.weightClass ?? null;
-  const undercard = event.fights.slice(1, 7);
+  const undercard = event.fights.slice(1);
+  const [open, setOpen] = useState(false);
+  const listId = useId();
 
   return (
     <div className="ufc-hero-glow">
@@ -64,89 +65,93 @@ export function UfcHeroCard({ event, live }: { event: UfcEvent; live?: boolean }
         <div className="ufc-hero-inner">
           <div className="ufc-hero-lights" aria-hidden="true" />
 
-          <header className="ufc-hero-head">
-            {live ? (
-              <div className="ufc-hero-live">
-                <span /> LIVE NOW
-              </div>
-            ) : (
-              <div className="ufc-hero-next">NEXT UP</div>
-            )}
-            <div className="ufc-hero-kicker">
-              <span className="ufc-line" />
-              {prefix}
-              <span className="ufc-line ufc-line--flip" />
-            </div>
-            <h3 className="ufc-hero-title">
-              {left}
-              {right && (
-                <>
-                  <em>vs</em>
-                  {right}
-                </>
+          <div className="ufc-hero-main">
+            <header className="ufc-hero-head">
+              {live ? (
+                <span className="ufc-hero-live">
+                  <span /> LIVE NOW
+                </span>
+              ) : (
+                <span className="ufc-hero-next">NEXT UP</span>
               )}
-            </h3>
-            {division && (
-              <p className="ufc-hero-sub">
-                {division} bout{main?.rounds ? ` · ${main.rounds} rounds` : ""}
-              </p>
-            )}
-          </header>
-
-          <div className="ufc-hero-body">
-            <div className="ufc-hero-fighters">
-              <FighterPanel fighter={main?.fighterA ?? null} corner="red" />
-              <div className="ufc-hero-vs" aria-hidden="true">
-                VS
-              </div>
-              <FighterPanel fighter={main?.fighterB ?? null} corner="blue" />
-            </div>
-
-            <aside className="ufc-panel" aria-label="Fight details">
-              <div className="ufc-panel-in">
-                <h4>Fight details</h4>
-                <DetailRow icon={CalendarDays} label="Date" value={start?.date ?? "TBD"} />
-                <DetailRow icon={MapPin} label="Venue" value={event.venue ?? "TBA"} note={event.location} />
-                <DetailRow icon={Target} label="Division" value={division ? division.toUpperCase() : "TBA"} />
-                {mainCard ? (
+              <div className="ufc-hero-kicker">{prefix}</div>
+              <h3 className="ufc-hero-title">
+                {left}
+                {right && (
                   <>
-                    <DetailRow icon={Clock} label="Prelims" value={start ? `${start.time} MST` : "TBD"} />
-                    <DetailRow icon={Clock} label="Main card" value={`${mainCard.time} MST`} />
+                    <em>vs</em>
+                    {right}
                   </>
-                ) : (
-                  <DetailRow icon={Clock} label="Start" value={start ? `${start.time} MST` : "TBD"} />
                 )}
-              </div>
-            </aside>
+              </h3>
+              {division && (
+                <p className="ufc-hero-sub">
+                  {division} bout{main?.rounds ? ` · ${main.rounds} rounds` : ""}
+                </p>
+              )}
+            </header>
+
+            <FighterPanel fighter={main?.fighterA ?? null} corner="red" />
+            <FighterPanel fighter={main?.fighterB ?? null} corner="blue" />
+
+            <ul className="ufc-chips" aria-label="Fight details">
+              <Chip icon={CalendarDays}>{start?.date ?? "TBD"}</Chip>
+              {mainCard ? (
+                <>
+                  <Chip icon={Clock}>Prelims {start ? `${start.time} MST` : "TBD"}</Chip>
+                  <Chip icon={Clock}>Main card {mainCard.time} MST</Chip>
+                </>
+              ) : (
+                <Chip icon={Clock}>{start ? `${start.time} MST` : "TBD"}</Chip>
+              )}
+              {event.venue && (
+                <Chip icon={MapPin}>
+                  {event.venue}
+                  {event.location ? ` · ${event.location}` : ""}
+                </Chip>
+              )}
+            </ul>
           </div>
 
           {undercard.length > 0 && (
-            <div className="ufc-hero-card-list">
-              <div className="ufc-hero-card-label">Also on the card</div>
-              <ul>
-                {undercard.map((fight) => (
-                  <li key={fight.fightId}>
-                    <span className="ufc-bout-names">
-                      <span className={fight.fighterA?.winner ? "ufc-bout-winner" : ""}>{fight.fighterA?.name ?? "TBD"}</span>
-                      <b>vs</b>
-                      <span className={fight.fighterB?.winner ? "ufc-bout-winner" : ""}>{fight.fighterB?.name ?? "TBD"}</span>
-                    </span>
-                    <span className="ufc-bout-class">{fight.weightClass ?? ""}</span>
-                  </li>
-                ))}
-              </ul>
-              {event.fights.length - 1 > undercard.length && (
-                <div className="ufc-hero-more">+{event.fights.length - 1 - undercard.length} more bouts</div>
+            <div className="ufc-hero-more">
+              {/*
+                From Uiverse.io by M4rco592 - https://uiverse.io/M4rco592/curly-dog-0
+                MIT License, Copyright (c) 2026 M4rco592 (Marco). Recoloured to the red and blue corners.
+              */}
+              <button
+                type="button"
+                className="ufc-gradient-button"
+                aria-expanded={open}
+                aria-controls={listId}
+                onClick={() => setOpen((o) => !o)}
+              >
+                <span className="ufc-gradient-text">
+                  {open ? "Hide the card" : `Full card · ${undercard.length} more bouts`}
+                </span>
+                <ChevronDown aria-hidden="true" className={open ? "ufc-chevron ufc-chevron--open" : "ufc-chevron"} />
+              </button>
+
+              {open && (
+                <ul id={listId} className="ufc-hero-card-list">
+                  {undercard.map((fight) => (
+                    <li key={fight.fightId}>
+                      <span className="ufc-bout-names">
+                        <span className={fight.fighterA?.winner ? "ufc-bout-winner" : ""}>
+                          {fight.fighterA?.name ?? "TBD"}
+                        </span>
+                        <b>vs</b>
+                        <span className={fight.fighterB?.winner ? "ufc-bout-winner" : ""}>
+                          {fight.fighterB?.name ?? "TBD"}
+                        </span>
+                      </span>
+                      <span className="ufc-bout-class">{fight.weightClass ?? ""}</span>
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
           )}
-
-          <footer className="ufc-hero-foot">
-            <span>{prefix}</span>
-            <span>
-              Live at <strong>Mill&apos;s</strong> · Tempe
-            </span>
-          </footer>
         </div>
       </article>
     </div>

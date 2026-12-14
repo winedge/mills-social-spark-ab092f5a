@@ -7,6 +7,9 @@ import type { UfcEvent, UfcFighter } from "@/lib/ufc.functions";
 import { arizonaWhen } from "@/lib/sports-feed";
 // Background photo: "Boxers sparring in Inglewood arena" by Joel Muniz, https://unsplash.com/photos/lUK16p_JtCM (Unsplash License).
 import arenaBg from "@/assets/arena-bg.jpg";
+// UFC logo: Wikimedia Commons "File:UFC Logo.svg" (public domain as artwork). UFC is a registered trademark of Zuffa, LLC;
+// it is shown here only to say the bar shows UFC events.
+import ufcLogo from "@/assets/ufc-logo.svg";
 import "./sports-fight-hero.css";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -99,7 +102,15 @@ export function SportsFightHero({ fallback }: { fallback: ReactNode }) {
 
       <div className="fight-hero-content">
         <div className="fight-hero-center">
-          <p className="fight-hero-label">{live ? "Live now" : "Next fight night"}</p>
+          <div className="fight-hero-logo-row">
+            <img src={ufcLogo} alt="UFC" width={1675} height={580} className="fight-hero-logo" />
+            {live && (
+              <span className="fight-hero-live-pill">
+                <i /> Live now
+              </span>
+            )}
+          </div>
+          {!live && <span className="sr-only">Next fight night</span>}
           <h2 className="fight-hero-title">{matchupTitle(event)}</h2>
           <p className="fight-hero-when">
             {start ? `${start.date} | ${start.time} MST` : "Date to be announced"}

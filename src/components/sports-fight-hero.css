@@ -110,14 +110,38 @@
   background: radial-gradient(ellipse at center, rgb(3 4 14 / 0.78), transparent 68%);
 }
 
-.fight-hero-label {
-  margin: 0 0 0.35rem;
+.fight-hero-logo-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin: 0 0 0.6rem;
+}
+.fight-hero-logo {
+  height: clamp(2.4rem, 5vw, 3.6rem);
+  width: auto;
+  filter: drop-shadow(0 0 18px rgb(210 10 10 / 0.5)) drop-shadow(0 2px 8px rgb(0 0 0 / 0.6));
+}
+.fight-hero-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
   font-family: var(--font-body);
-  font-size: 0.85rem;
+  font-size: 0.7rem;
   font-weight: 800;
-  letter-spacing: 0.25em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--color-accent);
+  color: #fff;
+  background: #d20a0a;
+}
+.fight-hero-live-pill i {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: #fff;
+  animation: fight-hero-blink 1s ease-in-out infinite;
 }
 
 .fight-hero-title {
@@ -353,7 +377,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fight-hero-clock-live i {
+  .fight-hero-clock-live i,
+  .fight-hero-live-pill i {
     animation: none;
   }
   .fight-hero-btn {
