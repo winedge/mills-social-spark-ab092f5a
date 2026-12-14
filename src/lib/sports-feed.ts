@@ -66,7 +66,7 @@ export type RawEvent = {
   shortName?: string;
   status?: RawStatus;
   competitions?: RawCompetition[];
-  venues?: { fullName?: string }[];
+  venues?: { fullName?: string; address?: { city?: string; state?: string; country?: string } }[];
   week?: { number?: number };
   season?: { type?: number; year?: number };
 };
@@ -171,6 +171,20 @@ export function formatStart(iso: string, now: Date = new Date()): string {
   return `${d.toLocaleDateString("en-US", { timeZone: TZ, weekday: "short" }).toUpperCase()} ${time}`;
 }
 
+/** A start time as Arizona date ("JAN 16") and time ("3:00PM"), or null when unknown. */
+export function arizonaWhen(iso: string | null | undefined): { date: string; time: string } | null {
+  if (!iso) return null;
+  const d = new Date(iso.endsWith("Z") || /[+-]\d\d:?\d\d$/.test(iso) ? iso : iso + "Z");
+  if (Number.isNaN(d.getTime())) return null;
+  return {
+    date: d.toLocaleDateString("en-US", { timeZone: TZ, month: "short", day: "numeric" }).toUpperCase(),
+    time: d
+      .toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" })
+      .replace(" ", "")
+      .toUpperCase(),
+  };
+}
+
 export function tickerText(g: SportsGame, now: Date = new Date()): string {
   const teams = (score: boolean) =>
     score
@@ -178,7 +192,7 @@ export function tickerText(g: SportsGame, now: Date = new Date()): string {
       : `${g.away.abbr} @ ${g.home.abbr}`;
   if (g.state === "in") return `LIVE ${g.leagueLabel}: ${teams(true)}${g.detail ? ` · ${g.detail}` : ""}`;
   if (g.state === "post") return `FINAL ${g.leagueLabel}: ${teams(true)}`;
-  return `${g.leagueLabel}: ${teams(false)} · ${formatStart(g.startsAt, now)}${g.broadcast ? ` · ${g.broadcast}` : ""}`;
+  return `${g.leagueLabel}: ${teams(false)} · ${formatStart(g.startsAt, now)}`;
 }
 
 const startMs = (g: SportsGame) => new Date(g.startsAt).getTime();
@@ -298,6 +312,12 @@ export type UfcEvent = {
   live: boolean;
   mainEvent: UfcFight | null;
   fights: UfcFight[];
+  /** Arena name, e.g. "American Airlines Center". */
+  venue?: string | null;
+  /** City and state or country, e.g. "Dallas, TX". */
+  location?: string | null;
+  /** When the main card starts (the prelims start at dateTime). */
+  mainCardAt?: string | null;
 };
 
 function slugOf(name: string) {
@@ -334,6 +354,12 @@ function mapFighter(c: RawCompetitor | undefined): UfcFighter | null {
 function weightClassOf(abbr: string | undefined) {
   const s = text(abbr);
   return s ? s.replace(/^W /, "Women's ") : null;
+}
+
+function placeOf(address: { city?: string; state?: string; country?: string } | undefined): string | null {
+  const city = text(address?.city);
+  const region = text(address?.state) ?? text(address?.country);
+  return [city, region].filter(Boolean).join(", ") || null;
 }
 
 export function mapUfcEvent(ev: RawEvent): UfcEvent | null {
@@ -377,6 +403,9 @@ export function mapUfcEvent(ev: RawEvent): UfcEvent | null {
     live,
     mainEvent: fights[0] ?? null,
     fights,
+    venue: text(ev.venues?.[0]?.fullName),
+    location: placeOf(ev.venues?.[0]?.address),
+    mainCardAt: text(mainStart),
   };
 }
 

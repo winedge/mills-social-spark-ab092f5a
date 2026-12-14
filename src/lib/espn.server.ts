@@ -141,7 +141,7 @@ export async function loadNflGames(): Promise<{ season: string; games: NflGameDa
 export type UfcCards = { upcoming: UfcEvent[]; live: UfcEvent[]; recent: UfcEvent[] };
 
 export async function loadUfcCards(): Promise<{ cards: UfcCards; stale: boolean } | null> {
-  const key = "ufc-espn:v1";
+  const key = "ufc-espn:v2";
   const ttl = await ttlFor(key, (p) => {
     const cards = p as UfcCards | null;
     return !!cards && (cards.live.length > 0 || cards.upcoming.some((e) => startsSoon(e.dateTime)));

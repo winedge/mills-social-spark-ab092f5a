@@ -89,19 +89,19 @@ export function SiteHeader({
             </div>
           </div>
         )}
-        <div className="w-full px-4 md:px-8 h-20 md:h-28 flex md:grid md:grid-cols-[1fr_auto_1fr] items-center justify-between gap-4 md:gap-8">
-          <div className="flex items-center gap-6 md:justify-self-start">
+        <div className="w-full px-4 lg:px-8 h-20 lg:h-28 flex lg:grid lg:grid-cols-[1fr_auto_1fr] items-center justify-between gap-4 lg:gap-6 xl:gap-8">
+          <div className="flex items-center gap-6 lg:justify-self-start">
             <Link to="/" className="flex items-center min-w-0" aria-label="Mills Modern Social - Home">
               <img
                 src={millsLogo.url}
                 alt="Mill's Modern Social"
                 width={260}
                 height={60}
-                className="h-10 md:h-16 w-auto object-contain"
+                className="h-10 lg:h-12 xl:h-16 w-auto object-contain"
               />
             </Link>
           </div>
-          <div className="hidden md:flex items-center gap-8 text-[13px] font-semibold uppercase tracking-widest md:justify-self-center">
+          <div className="hidden lg:flex items-center gap-5 xl:gap-8 text-[12px] xl:text-[13px] font-semibold uppercase tracking-wider xl:tracking-widest whitespace-nowrap lg:justify-self-center">
             {navLinks.map((l) => (
               <Link
                 key={l.to}
@@ -114,7 +114,7 @@ export function SiteHeader({
               </Link>
             ))}
           </div>
-          <div className="hidden md:flex md:justify-self-end items-center gap-4">
+          <div className="hidden lg:flex lg:justify-self-end items-center gap-4">
             {socialLinks.map((s) => (
               <a
                 key={s.label}
@@ -133,7 +133,7 @@ export function SiteHeader({
 
           {!open && (
             <button
-              className="md:hidden size-11 grid place-items-center border border-border bg-surface hover:border-accent hover:text-accent transition-colors"
+              className="lg:hidden size-11 grid place-items-center border border-border bg-surface hover:border-accent hover:text-accent transition-colors"
               onClick={() => setOpen(true)}
               aria-label="Open menu"
               aria-expanded={open}
@@ -146,7 +146,7 @@ export function SiteHeader({
 
       {/* Mobile full-screen menu */}
       <div
-        className={`md:hidden fixed inset-0 z-[100] transition-[opacity,backdrop-filter] duration-500 ease-out ${
+        className={`lg:hidden fixed inset-0 z-[100] transition-[opacity,backdrop-filter] duration-500 ease-out ${
           open
             ? "opacity-100 pointer-events-auto backdrop-blur-xl bg-background/95"
             : "opacity-0 pointer-events-none backdrop-blur-0 bg-background/0"

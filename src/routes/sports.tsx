@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { UfcSection, ufcQueryOptions } from "@/components/ufc-section";
 import { NflSection, nflQueryOptions } from "@/components/nfl-section";
+import { SportsFightHero } from "@/components/sports-fight-hero";
 import { useSportsSchedule } from "@/lib/content";
 import sportsBarBg from "@/assets/sports-bar-bg.png";
 
@@ -47,6 +48,35 @@ const pillars = [
   },
 ];
 
+function LegacyHero() {
+  return (
+    <section className="relative py-24 md:py-32 px-6 border-b border-border overflow-hidden">
+      <img
+        src={sportsBarBg}
+        alt="Screens above the bar at Mill's Modern Social"
+        className="absolute inset-0 size-full object-cover"
+        loading="eager"
+      />
+      <div className="absolute inset-0 bg-background/80" />
+      <div className="absolute inset-0 bg-gradient-to-r from-background via-background/85 to-background/40" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_40%,rgba(56,189,248,0.15),transparent_55%),radial-gradient(circle_at_70%_70%,rgba(56,189,248,0.08),transparent_55%)]" />
+      <div className="max-w-7xl mx-auto relative">
+        <span className="font-mono text-accent text-xs tracking-[0.3em] block mb-4">
+          40+ SCREENS · STADIUM AUDIO
+        </span>
+        <h1 className="font-display text-6xl md:text-8xl uppercase leading-[0.9] mb-6 text-balance">
+          Every game. <br />
+          <span className="text-accent">every night.</span>
+        </h1>
+        <p className="text-muted-foreground max-w-2xl text-pretty text-lg">
+          UFC and boxing PPVs on the big screen, every MLB game on demand, and full NFL 2026
+          coverage - from opening weekend through the Super Bowl.
+        </p>
+      </div>
+    </section>
+  );
+}
+
 function SportsPage() {
   const dbSchedule = useSportsSchedule();
   const bigScreen = dbSchedule.map((s) => ({
@@ -59,31 +89,8 @@ function SportsPage() {
     <div className="bg-background text-foreground font-body min-h-screen">
       <SiteHeader />
 
-      {/* Hero */}
-      <section className="relative py-24 md:py-32 px-6 border-b border-border overflow-hidden">
-        <img
-          src={sportsBarBg}
-          alt="Screens above the bar at Mill's Modern Social"
-          className="absolute inset-0 size-full object-cover"
-          loading="eager"
-        />
-        <div className="absolute inset-0 bg-background/80" />
-        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/85 to-background/40" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_40%,rgba(56,189,248,0.15),transparent_55%),radial-gradient(circle_at_70%_70%,rgba(56,189,248,0.08),transparent_55%)]" />
-        <div className="max-w-7xl mx-auto relative">
-          <span className="font-mono text-accent text-xs tracking-[0.3em] block mb-4">
-            40+ SCREENS · STADIUM AUDIO
-          </span>
-          <h1 className="font-display text-6xl md:text-8xl uppercase leading-[0.9] mb-6 text-balance">
-            Every game. <br />
-            <span className="text-accent">every night.</span>
-          </h1>
-          <p className="text-muted-foreground max-w-2xl text-pretty text-lg">
-            UFC and boxing PPVs on the big screen, every MLB game on demand, and full NFL 2026
-            coverage - from opening weekend through the Super Bowl.
-          </p>
-        </div>
-      </section>
+      {/* Hero: the next UFC main event; the original text hero shows if the fight feed has nothing */}
+      <SportsFightHero fallback={<LegacyHero />} />
 
       {/* Pillars */}
       <section className="py-20 px-6">

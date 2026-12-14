@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { getUfcFights, type UfcEvent } from "@/lib/ufc.functions";
+import { arizonaWhen as fightWhen } from "@/lib/sports-feed";
+import { UfcHeroCard } from "@/components/ufc-hero-card";
 
 const streamedQueryOptions = queryOptions({
   queryKey: ["ufc", "streamed"],
@@ -19,22 +21,6 @@ export const ufcQueryOptions = queryOptions({
   staleTime: 60_000,
 
 });
-
-function formatFightDate(iso: string | null) {
-  if (!iso) return "TBD";
-  const d = new Date(iso.endsWith("Z") ? iso : iso + "Z");
-  if (Number.isNaN(d.getTime())) return "TBD";
-  return d
-    .toLocaleString("en-US", {
-      timeZone: "America/Phoenix",
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    })
-    .toUpperCase();
-}
 
 type Fight = UfcEvent["fights"][number];
 
@@ -138,11 +124,12 @@ function EventCard({ event, live }: { event: UfcEvent; live?: boolean }) {
   const a = main?.fighterA;
   const b = main?.fighterB;
   const isFinal = norm(event.status) === "final";
+  const when = fightWhen(event.dateTime);
   return (
     <article className={`h-full bg-background border p-4 sm:p-6 flex flex-col gap-4 group transition-colors ${live ? "border-red-500/40 hover:border-red-500/70" : "border-border hover:border-accent/50"}`}>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
         <div className="min-w-0">
-          <div className="font-display text-base sm:text-lg uppercase truncate">{event.name}</div>
+          <div className="font-display text-base sm:text-lg uppercase leading-tight line-clamp-2">{event.name}</div>
           <div className="font-mono text-[10px] text-accent tracking-widest mt-1 truncate">
             {main?.weightClass || "UFC"} · MAIN EVENT
           </div>
@@ -153,7 +140,17 @@ function EventCard({ event, live }: { event: UfcEvent; live?: boolean }) {
           </span>
         ) : (
           <span className="shrink-0 font-mono text-[10px] text-muted-foreground tracking-widest text-right max-w-[42%] sm:max-w-none sm:whitespace-nowrap">
-            {isFinal ? "FINAL" : formatFightDate(event.dateTime)}
+            {isFinal ? (
+              "FINAL"
+            ) : when ? (
+              <>
+                <span className="block whitespace-nowrap sm:inline">{when.date}</span>
+                <span className="hidden sm:inline"> | </span>
+                <span className="block whitespace-nowrap sm:inline">{when.time} MST</span>
+              </>
+            ) : (
+              "TBD"
+            )}
           </span>
         )}
       </div>
@@ -356,7 +353,7 @@ function EventCard({ event, live }: { event: UfcEvent; live?: boolean }) {
 }
 
 
-function useCountdown(iso: string | null) {
+export function useCountdown(iso: string | null) {
   const target = iso ? new Date(iso.endsWith("Z") ? iso : iso + "Z").getTime() : null;
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
@@ -428,17 +425,34 @@ function NextEventCountdown({ event, isLive }: { event: UfcEvent; isLive?: boole
   );
 }
 
-export function UfcSection() {
-  const { data, dataUpdatedAt, isFetching } = useSuspenseQuery(ufcQueryOptions);
-  const { data: streamedIds, isPending: streamedPending } = useQuery(streamedQueryOptions);
+type UfcCards = { live?: UfcEvent[]; upcoming?: UfcEvent[]; recent?: UfcEvent[] };
+
+/** Cards the bar picked in admin win; with no picks in the current feed, every card is shown. */
+function pickUfcCards(data: UfcCards, streamedIds: number[] | undefined) {
   const allow = new Set(streamedIds ?? []);
-  // Cards the bar picked in admin win; with no picks in the current feed, show every card.
   const everyCard = [...(data.live ?? []), ...(data.upcoming ?? []), ...(data.recent ?? [])];
   const hasPicks = everyCard.some((e) => allow.has(e.eventId));
   const keep = (e: UfcEvent) => !hasPicks || allow.has(e.eventId);
-  const live = (data.live ?? []).filter(keep);
-  const upcoming = (data.upcoming ?? []).filter(keep);
-  const recent = (data.recent ?? []).filter(keep);
+  return {
+    live: (data.live ?? []).filter(keep),
+    upcoming: (data.upcoming ?? []).filter(keep),
+    recent: (data.recent ?? []).filter(keep),
+  };
+}
+
+/** The live card, or else the next upcoming one: the same card the UFC section features. */
+export function useNextUfcFight(): { event: UfcEvent | null; live: boolean } {
+  const { data } = useSuspenseQuery(ufcQueryOptions);
+  const { data: streamedIds } = useQuery(streamedQueryOptions);
+  const { live, upcoming } = pickUfcCards(data, streamedIds);
+  const event = live[0] ?? upcoming[0] ?? null;
+  return { event, live: live.length > 0 };
+}
+
+export function UfcSection() {
+  const { data, dataUpdatedAt, isFetching } = useSuspenseQuery(ufcQueryOptions);
+  const { data: streamedIds, isPending: streamedPending } = useQuery(streamedQueryOptions);
+  const { live, upcoming, recent } = pickUfcCards(data, streamedIds);
   const featured = [...live, ...upcoming, ...recent].slice(0, 6);
   const nextEvent = live[0] ?? upcoming[0] ?? null;
   const [updated, setUpdated] = useState<string>("");
@@ -523,15 +537,23 @@ export function UfcSection() {
         )}
 
 
+        {nextEvent && featured.some((e) => e.eventId === nextEvent.eventId) && (
+          <div className="mb-8">
+            <UfcHeroCard event={nextEvent} live={live.some((l) => l.eventId === nextEvent.eventId)} />
+          </div>
+        )}
+
         {featured.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {featured.map((evt) => (
-              <EventCard
-                key={evt.eventId}
-                event={evt}
-                live={live.some((l) => l.eventId === evt.eventId)}
-              />
-            ))}
+            {featured
+              .filter((evt) => evt.eventId !== nextEvent?.eventId)
+              .map((evt) => (
+                <EventCard
+                  key={evt.eventId}
+                  event={evt}
+                  live={live.some((l) => l.eventId === evt.eventId)}
+                />
+              ))}
           </div>
         )}
       </div>

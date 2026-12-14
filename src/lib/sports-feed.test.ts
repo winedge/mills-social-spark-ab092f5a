@@ -30,10 +30,10 @@ test("a live game shows its score and clock and flags Arizona teams", () => {
   assert.equal(tickerText(g), "LIVE NBA: PHX 84 @ MIL 79 · 5:23 - 3rd");
 });
 
-test("an upcoming game has no score and shows kickoff in Arizona time with the channel", () => {
+test("an upcoming game has no score and shows kickoff in Arizona time without the channel", () => {
   const g = mapEspnGame(nba, game("pre", { date: "2026-12-15T02:00Z" }))!;
   assert.equal(g.away.score, null);
-  assert.equal(tickerText(g, new Date("2026-12-14T20:00:00Z")), "NBA: PHX @ MIL · TODAY 7PM · ESPN");
+  assert.equal(tickerText(g, new Date("2026-12-14T20:00:00Z")), "NBA: PHX @ MIL · TODAY 7PM");
 });
 
 test("start times use Arizona time and relative day names", () => {
@@ -104,10 +104,12 @@ function bout(id: string, date: string, a: string, b: string, winner: "a" | "b" 
 test("UFC cards list the main event first, split card segments and parse records", () => {
   const ev: RawEvent = {
     id: "600", name: "UFC Fight Night: Alpha vs Beta", date: "2026-12-12T22:00Z", status: { type: { state: "pre", description: "Scheduled" } },
+    venues: [{ fullName: "Test Arena", address: { city: "Dallas", state: "TX" } }],
     competitions: [bout("1", "2026-12-12T19:00Z", "Prelim One", "Prelim Two", null), bout("2", "2026-12-12T22:00Z", "Main One", "Main Two", null)] as never,
   };
   const e = mapUfcEvent(ev)!;
   assert.equal(e.shortName, "UFC Fight Night");
+  assert.deepEqual([e.venue, e.location, e.mainCardAt], ["Test Arena", "Dallas, TX", "2026-12-12T22:00Z"]);
   assert.equal(e.mainEvent?.fighterA?.name, "Main One");
   assert.deepEqual(e.fights.map((f) => [f.order, f.cardSegment]), [[1, "Main Event"], [2, "Prelims"]]);
   assert.equal(e.fights[0].weightClass, "Women's Strawweight");

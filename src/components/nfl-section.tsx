@@ -44,7 +44,7 @@ function detailLine(g: NflGame) {
     return [g.quarter ? `${g.quarter} QTR` : null, g.timeRemaining].filter(Boolean).join(" · ") || "IN PROGRESS";
   }
   if (g.final) return "FINAL";
-  return `KICKOFF ${formatKickoff(g.dateTime)}${g.channel ? ` · ${g.channel}` : ""}`;
+  return `KICKOFF ${formatKickoff(g.dateTime)}`;
 }
 
 const ESPN_ABBR: Record<string, string> = {
@@ -134,7 +134,7 @@ function kickoffParts(game: NflGame) {
   if (Number.isNaN(d.getTime())) return { day: "TBD", time: "" };
   const opts = { timeZone: "America/Phoenix" } as const;
   return {
-    day: d.toLocaleString("en-US", { ...opts, weekday: "long" }).toUpperCase(),
+    day: d.toLocaleString("en-US", { ...opts, month: "short", day: "numeric" }).toUpperCase(),
     time: d
       .toLocaleString("en-US", { ...opts, hour: "numeric", minute: "2-digit" })
       .replace(" ", "")
@@ -159,11 +159,6 @@ function GameCell({ game }: { game: NflGame }) {
             {game.live ? "LIVE" : game.final ? "FINAL" : `WK ${game.week ?? "-"}`}
           </span>
           <span className="font-display text-xl md:text-3xl lg:text-xl uppercase leading-none text-white">VS</span>
-          {game.channel && (
-            <span className="font-mono text-[8px] md:text-[9px] lg:text-[8px] tracking-[0.15em] text-muted-foreground uppercase truncate max-w-full">
-              {game.channel}
-            </span>
-          )}
         </div>
 
         <TeamPanel team={game.homeTeam} score={home} align="right" />

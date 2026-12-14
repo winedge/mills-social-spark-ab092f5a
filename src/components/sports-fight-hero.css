@@ -1,0 +1,362 @@
+/* Sports page hero: next UFC main event, fighters face to face under arena lights. */
+
+.fight-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: clamp(700px, 94vh, 900px);
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--color-border);
+  background: #05060f;
+}
+
+/* ----- arena backdrop ----- */
+
+.fight-hero-photo {
+  position: absolute;
+  inset: 0;
+  z-index: -6;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+  opacity: 0.9;
+  filter: saturate(1.05) brightness(1.1);
+  transform: scale(1.04);
+}
+
+.fight-hero-wash {
+  position: absolute;
+  inset: 0;
+  z-index: -5;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 36%, rgb(76 64 214 / 0.38), transparent 72%),
+    radial-gradient(ellipse 45% 55% at 6% 22%, rgb(56 120 255 / 0.3), transparent 66%),
+    radial-gradient(ellipse 45% 55% at 94% 22%, rgb(150 70 255 / 0.28), transparent 66%),
+    linear-gradient(180deg, rgb(6 8 34 / 0.35) 0%, rgb(4 5 16 / 0.62) 55%, rgb(4 5 14 / 0.9) 82%, var(--color-background) 100%);
+}
+
+/* Cage fence behind the title. */
+.fight-hero-cage {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 16%;
+  height: 52%;
+  z-index: -4;
+  pointer-events: none;
+  opacity: 0.3;
+  background:
+    repeating-linear-gradient(45deg, rgb(120 150 255 / 0.28) 0 1px, transparent 1px 20px),
+    repeating-linear-gradient(-45deg, rgb(120 150 255 / 0.28) 0 1px, transparent 1px 20px);
+  mask-image: radial-gradient(ellipse at center, #000 15%, transparent 70%);
+}
+
+/* ----- fighters ----- */
+
+.fight-hero-fighters {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.fight-hero-fighter {
+  position: absolute;
+  bottom: 0;
+  width: clamp(300px, 52vw, 800px);
+  height: auto;
+  mask-image: linear-gradient(to bottom, #000 68%, transparent 100%);
+}
+.fight-hero-fighter--left {
+  left: max(-10vw, -150px);
+  filter: drop-shadow(8px 0 34px rgb(70 120 255 / 0.55)) contrast(1.06) brightness(0.96);
+}
+.fight-hero-fighter--right {
+  right: max(-10vw, -150px);
+  filter: drop-shadow(-8px 0 34px rgb(160 80 255 / 0.55)) contrast(1.06) brightness(0.96);
+}
+
+/* ----- content ----- */
+
+.fight-hero-content {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0 1.5rem 2rem;
+}
+
+.fight-hero-center {
+  margin-top: clamp(15rem, 36vh, 22rem);
+  text-align: center;
+  max-width: 64rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/* A soft dark pool behind the text so it reads over the fighters. */
+.fight-hero-center::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: min(60rem, 100%);
+  height: 28rem;
+  background: radial-gradient(ellipse at center, rgb(3 4 14 / 0.78), transparent 68%);
+}
+
+.fight-hero-label {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.fight-hero-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  text-transform: uppercase;
+  line-height: 0.92;
+  letter-spacing: 0.005em;
+  font-size: clamp(2.6rem, 6.2vw, 5.4rem);
+  color: #fff;
+  text-shadow: 0 4px 28px rgb(0 0 0 / 0.7);
+}
+
+.fight-hero-when {
+  margin: 0.7rem 0 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.1rem, 2.4vw, 1.6rem);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+}
+.fight-hero-when span {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.85em;
+  font-weight: 500;
+  color: rgb(255 255 255 / 0.72);
+}
+
+.fight-hero-blurb {
+  margin: 0.9rem 0 0;
+  max-width: 34rem;
+  font-size: clamp(0.9rem, 1.6vw, 1.05rem);
+  line-height: 1.5;
+  color: rgb(255 255 255 / 0.85);
+  text-wrap: pretty;
+}
+
+.fight-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.9rem;
+  margin-top: 1.5rem;
+}
+.fight-hero-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.85rem 1.6rem;
+  border-radius: 6px;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.fight-hero-btn:hover {
+  transform: translateY(-2px);
+}
+.fight-hero-btn--ghost {
+  color: #fff;
+  border: 1px solid rgb(255 255 255 / 0.7);
+  background: rgb(255 255 255 / 0.1);
+  backdrop-filter: blur(6px);
+}
+.fight-hero-btn--ghost:hover {
+  background: rgb(255 255 255 / 0.2);
+}
+.fight-hero-btn--solid {
+  color: var(--color-accent-foreground);
+  background: var(--color-accent);
+  border: 1px solid var(--color-accent);
+  box-shadow: 0 0 28px rgb(56 189 248 / 0.35);
+}
+.fight-hero-btn--solid:hover {
+  box-shadow: 0 0 40px rgb(56 189 248 / 0.6);
+}
+
+/* ----- bottom row: corners and countdown ----- */
+
+.fight-hero-bottom {
+  margin-top: auto;
+  padding-top: 2rem;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 1rem;
+}
+
+.fight-hero-clock {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.fight-hero-clock-icon {
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 12px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  background: rgb(8 10 24 / 0.75);
+  color: #fff;
+}
+.fight-hero-clock-icon svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.fight-hero-clock-digits {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-accent);
+  text-shadow: 0 0 24px rgb(56 189 248 / 0.45);
+}
+.fight-hero-clock-digits small {
+  font-size: 0.45em;
+  margin-left: 0.08em;
+  font-weight: 600;
+  color: rgb(56 189 248 / 0.75);
+}
+.fight-hero-clock-digits sup {
+  margin-left: 0.2em;
+  font-size: 0.42em;
+  vertical-align: super;
+  color: var(--color-accent);
+}
+.fight-hero-clock-label {
+  margin-top: 0.2rem;
+  font-family: var(--font-body);
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.78);
+}
+.fight-hero-clock-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  letter-spacing: 0.06em;
+  color: #ff4d4d;
+}
+.fight-hero-clock-live i {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 999px;
+  background: #ff4d4d;
+  animation: fight-hero-blink 1s ease-in-out infinite;
+}
+@keyframes fight-hero-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.fight-hero-corner {
+  display: none;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 0 2px 14px #000;
+}
+.fight-hero-corner span {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.fight-hero-corner b {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  color: rgb(255 255 255 / 0.7);
+}
+.fight-hero-corner--left {
+  grid-column: 1;
+  align-items: flex-start;
+}
+.fight-hero-corner--right {
+  grid-column: 3;
+  align-items: flex-end;
+}
+@media (min-width: 900px) {
+  .fight-hero-corner {
+    display: flex;
+  }
+}
+
+/* ----- phones ----- */
+
+@media (max-width: 640px) {
+  .fight-hero {
+    min-height: 0;
+  }
+  .fight-hero-fighter {
+    width: 74vw;
+  }
+  .fight-hero-fighter--left {
+    left: -26vw;
+  }
+  .fight-hero-fighter--right {
+    right: -26vw;
+  }
+  .fight-hero-center {
+    margin-top: 3rem;
+  }
+  .fight-hero-bottom {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    margin-top: 0;
+    padding-top: 10rem;
+  }
+  .fight-hero-clock {
+    grid-column: 1;
+  }
+  .fight-hero-clock-digits {
+    font-size: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fight-hero-clock-live i {
+    animation: none;
+  }
+  .fight-hero-btn {
+    transition: none;
+  }
+}
