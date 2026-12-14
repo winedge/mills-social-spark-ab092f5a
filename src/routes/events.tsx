@@ -8,6 +8,7 @@ import { Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MediaMasonry } from "@/components/media-masonry";
 import { StorageImage } from "@/components/storage-image";
+import { BlobDotsBackground } from "@/components/blob-dots-background";
 import concertImg from "@/assets/party-concert.jpg";
 import djImg from "@/assets/party-dj.jpg";
 import celebrationImg from "@/assets/party-celebration.jpg";
@@ -44,16 +45,19 @@ function EventsPage() {
       <main className="flex-grow pt-20 md:pt-32 pb-24 px-6">
         <div className="max-w-7xl mx-auto">
           {/* Hero Section */}
-          <div className="mb-16 animate-slide-up">
+          <div className="relative isolate mb-16 overflow-hidden rounded-sm border border-border px-6 py-12 md:px-12 md:py-16 animate-slide-up">
+            <BlobDotsBackground />
+            <div className="relative z-10">
             <span className="font-mono text-accent text-xs md:text-sm mb-3 tracking-[0.3em] uppercase block">
               Experience The Pulse
             </span>
             <h1 className="font-display text-5xl md:text-7xl lg:text-8xl uppercase leading-[0.9] tracking-tighter mb-6">
               Events & <span className="text-accent">Atmosphere</span>
             </h1>
-            <p className="text-muted-foreground max-w-2xl text-lg md:text-xl">
+            <p className="text-foreground/85 max-w-2xl text-lg md:text-xl">
               From high-energy live music and trivia showdowns to the biggest game day celebrations in Tempe, there's always something happening at Mill's.
             </p>
+            </div>
           </div>
 
           <section id="upcoming-events" className="mb-20" aria-label="Upcoming events">
