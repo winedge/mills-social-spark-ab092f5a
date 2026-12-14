@@ -3,6 +3,9 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { Wifi } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
+/** How long a visitor browses before the Wi-Fi offer appears. */
+const WIFI_PROMPT_DELAY_MS = 45_000;
+
 export function WifiPrompt() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
@@ -11,7 +14,7 @@ export function WifiPrompt() {
 
   useEffect(() => {
     if (excluded || shown.current) return;
-    const t = window.setTimeout(() => { shown.current = true; setOpen(true); }, 2500);
+    const t = window.setTimeout(() => { shown.current = true; setOpen(true); }, WIFI_PROMPT_DELAY_MS);
     return () => window.clearTimeout(t);
   }, [excluded]); // once per page load, never on Wi-Fi/admin
 

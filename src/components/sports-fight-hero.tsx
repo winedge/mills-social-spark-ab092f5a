@@ -69,7 +69,9 @@ function Countdown({ iso, live }: { iso: string | null; live: boolean }) {
           {pad(c.h)}
           <small>h</small> {pad(c.m)}
           <small>m</small>
-          <sup>{pad(c.s)}</sup>
+          <sup key={c.s} className="fight-hero-tick">
+            {pad(c.s)}
+          </sup>
         </div>
         <div className="fight-hero-clock-label">Starts in</div>
       </div>
