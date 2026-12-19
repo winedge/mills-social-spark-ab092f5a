@@ -9,7 +9,7 @@ import ralphHold from "@/assets/ralph-hold.png";
  * as the page scrolls, and tilts a little with each scroll step, then settles.
  */
 const MIN_THUMB = 48; // smallest scrollbar thumb the browser draws, in px
-const GRIP_AT = 0.2; // where his top hand sits, as a share of his height
+const GRIP_AT = 0.35; // where his top hand sits, as a share of his height
 
 export function RalphHold() {
   const ref = useRef<HTMLImageElement>(null);
