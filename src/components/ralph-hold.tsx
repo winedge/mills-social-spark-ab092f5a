@@ -64,7 +64,7 @@ export function RalphHold() {
       alt=""
       aria-hidden="true"
       draggable={false}
-      className="hidden lg:block fixed right-0 z-[60] h-[min(23vh,200px)] w-auto origin-right pointer-events-none select-none transition-transform duration-300 ease-out"
+      className="hidden lg:block fixed right-0 z-[60] h-[min(20vh,175px)] w-auto origin-right pointer-events-none select-none transition-transform duration-300 ease-out"
     />
   );
 }
