@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "../integrations/supabase/client.server";
+import { sendRoutedEmail } from "./mail.server";
 
 export type InquiryKind = "contact" | "events" | "play";
 
@@ -11,12 +12,6 @@ export type InquiryPayload = {
   guests?: number;
   subject?: string;
   message?: string;
-};
-
-const RECIPIENTS: Record<InquiryKind, string[]> = {
-  contact: ["info@millsmodernsocial.com", "contactus@millsmodernsocial.com"],
-  events: ["info@millsmodernsocial.com", "events@millsmodernsocial.com"],
-  play: ["info@millsmodernsocial.com", "play@millsmodernsocial.com"],
 };
 
 const LABEL: Record<InquiryKind, string> = {
@@ -50,17 +45,7 @@ export async function notifyInquiry(p: InquiryPayload) {
     .filter(Boolean)
     .join("\n");
 
-  for (const to_email of RECIPIENTS[p.kind]) {
-    try {
-      await (supabaseAdmin as any).rpc("send_transactional_email", {
-        to_email,
-        subject,
-        body_text: body,
-      });
-    } catch {
-      // non-fatal
-    }
-  }
+  await sendRoutedEmail(p.kind, subject, body);
 
   try {
     const wa = await getAdminWhatsApp();

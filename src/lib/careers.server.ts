@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "../integrations/supabase/client.server";
+import { sendRoutedEmail } from "./mail.server";
 
 export type CareerApplication = {
   fullName: string;
@@ -9,18 +10,14 @@ export type CareerApplication = {
   message?: string;
 };
 
-async function getAdminEmails(): Promise<string[]> {
+async function getConfiguredNotificationEmail(): Promise<string[]> {
   const { data } = await supabaseAdmin
     .from("site_settings")
     .select("notification_email")
     .eq("id", 1)
     .maybeSingle();
   const configured = (data as any)?.notification_email;
-  const recipients = ["info@millsmodernsocial.com", "work-mms@millsmodernsocial.com"];
-  if (configured && !recipients.includes(configured)) {
-    recipients.push(configured);
-  }
-  return recipients;
+  return configured ? [configured] : [];
 }
 
 async function getAdminWhatsApp(): Promise<string> {
@@ -33,9 +30,9 @@ async function getAdminWhatsApp(): Promise<string> {
 }
 
 export async function notifyCareerApplication(app: CareerApplication) {
-  const adminEmails = await getAdminEmails();
+  const configuredEmails = await getConfiguredNotificationEmail();
   const adminWhatsApp = await getAdminWhatsApp();
-  
+
   const subject = `📄 New Career Application: ${app.fullName}`;
   const body = [
     `New application received for: ${app.jobTitle}`,
@@ -47,18 +44,7 @@ export async function notifyCareerApplication(app: CareerApplication) {
     `Resume: ${app.resumeUrl}`,
   ].filter(Boolean).join("\n");
 
-  // Email Notification via generic RPC if available
-  for (const to_email of adminEmails) {
-    try {
-      await (supabaseAdmin as any).rpc("send_transactional_email", {
-        to_email,
-        subject,
-        body_text: body
-      });
-    } catch (e) {
-      // Log failure but don't crash
-    }
-  }
+  await sendRoutedEmail("careers", subject, body, configuredEmails);
 
   // WhatsApp Notification (using existing logic)
   if (adminWhatsApp) {

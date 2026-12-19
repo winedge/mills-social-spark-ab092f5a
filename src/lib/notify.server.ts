@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { sendRoutedEmail } from "./mail.server";
 import {
   formatReservationMessage,
   formatSpaceMessage,
@@ -101,5 +102,22 @@ export async function notifySpace(r: SpaceBooking): Promise<NotifyResult> {
     adminNumber ? sendWhatsApp(adminNumber, formatSpaceMessage(r), true) : Promise.resolve(false),
     sendWhatsApp(r.phone, formatSpaceConfirmation(r)),
   ]);
+  await sendRoutedEmail(
+    "party",
+    `🎉 New Party Request: ${r.name}`,
+    [
+      `New party / space request received.`,
+      ``,
+      `Name: ${r.name}`,
+      `Email: ${r.email}`,
+      `Phone: ${r.phone}`,
+      `Preferred date: ${r.event_date}`,
+      `Guests: ${r.party_size}`,
+      `Space: ${r.space}`,
+      r.message ? `Message: ${r.message}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  );
   return { adminSent, customerSent };
 }
