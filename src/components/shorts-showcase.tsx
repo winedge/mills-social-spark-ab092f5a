@@ -29,8 +29,15 @@ export function ShortsShowcase({
 
         <div className="flex flex-wrap justify-center gap-3 md:gap-5">
           {shorts.map((s) => (
-            <figure key={s.id} className="group w-[calc(50%-0.375rem)] md:w-[calc(33.333%-0.84rem)] lg:w-[calc(20%-1rem)]">
-              <div className="relative aspect-[9/16] overflow-hidden rounded-sm bg-surface border border-border">
+            <figure
+              key={s.id}
+              className="group w-[calc(50%-0.375rem)] md:w-[calc(33.333%-0.84rem)] lg:w-[calc(20%-1rem)]"
+            >
+              <div
+                className={`relative overflow-hidden rounded-sm bg-surface border border-border ${
+                  s.orientation === "landscape" ? "aspect-video" : "aspect-[9/16]"
+                }`}
+              >
                 <iframe
                   src={`https://www.youtube-nocookie.com/embed/${s.id}?autoplay=1&mute=1&loop=1&playlist=${s.id}&playsinline=1&rel=0&modestbranding=1`}
                   title={s.title}

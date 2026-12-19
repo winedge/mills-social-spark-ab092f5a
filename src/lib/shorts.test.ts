@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { EVENT_SHORTS, PARTY_SHORTS } from "./shorts";
 
 test("each page has the agreed Shorts", () => {
-  assert.equal(EVENT_SHORTS.length, 5);
+  assert.equal(EVENT_SHORTS.length, 6);
   assert.equal(PARTY_SHORTS.length, 3);
 });
 

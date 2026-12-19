@@ -3,7 +3,7 @@
  * Each video appears on exactly one page (src/lib/shorts.test.ts enforces this).
  * They are embedded from YouTube, not downloaded or re-hosted.
  */
-export type Short = { id: string; title: string };
+export type Short = { id: string; title: string; orientation?: "landscape" };
 
 export const CHANNEL_SHORTS_URL = "https://www.youtube.com/@MillsModernSocialTempe/shorts";
 
@@ -14,6 +14,7 @@ export const EVENT_SHORTS: Short[] = [
   { id: "Nqkx4ksmnhc", title: "Steelers Nation took over Mills Modern Social tonight!" },
   { id: "KcfLXTwfhrw", title: "Bollywood Night @ Mills Modern Social Tempe" },
   { id: "AUQkROEJvyI", title: "Halloween Night @ Mills Modern Social Tempe" },
+  { id: "y7O49_ldx0I", title: "APA Mills Modern Social Tempe", orientation: "landscape" },
 ];
 
 /** Parties, weekly nights and celebrations: the Party page. */
