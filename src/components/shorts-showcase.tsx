@@ -31,7 +31,11 @@ export function ShortsShowcase({
           {shorts.map((s) => (
             <figure
               key={s.id}
-              className="group w-[calc(50%-0.375rem)] md:w-[calc(33.333%-0.84rem)] lg:w-[calc(20%-1rem)]"
+              className={`group ${
+                s.orientation === "landscape"
+                  ? "w-[calc(50%-0.375rem)] md:w-[calc(50%-0.6rem)] lg:w-[calc(33.333%-0.84rem)]"
+                  : "w-[calc(50%-0.375rem)] md:w-[calc(33.333%-0.84rem)] lg:w-[calc(20%-1rem)]"
+              }`}
             >
               <div
                 className={`relative overflow-hidden rounded-sm bg-surface border border-border ${
