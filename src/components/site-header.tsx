@@ -1,4 +1,5 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { PacmanStrip } from "@/components/pacman-strip";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Menu, X, Instagram, Facebook, Music2 } from "lucide-react";
@@ -49,6 +50,7 @@ export function SiteHeader({
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const contact = useContactInfo();
+  const onPlayPage = useRouterState({ select: (r) => r.location.pathname }).startsWith("/play");
   const tickerItems = useTickerItems();
 
   useEffect(() => {
@@ -142,6 +144,7 @@ export function SiteHeader({
             </button>
           )}
         </div>
+        {onPlayPage && <PacmanStrip />}
       </nav>
 
       {/* Mobile full-screen menu */}
