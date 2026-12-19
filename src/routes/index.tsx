@@ -610,7 +610,7 @@ function Home() {
             {schedule.map((s) => (
               <div key={s.title} className="bg-background flex flex-col group overflow-hidden">
                 <div className="aspect-[4/3] overflow-hidden bg-surface relative">
-                  <img
+                  <StorageImage
                     src={s.img}
                     alt={s.title}
                     loading="lazy"
