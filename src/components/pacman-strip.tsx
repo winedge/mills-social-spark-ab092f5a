@@ -1,9 +1,12 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Pac-Man chasing a dot along the bottom of the header (Play page only).
+ * Pac-Man chasing a dot along the header's bottom line (Play page only).
  * Drawn on a canvas each frame. Pellets Pac-Man has passed are simply not drawn,
  * so the strip restarts cleanly at the left edge each lap.
+ * The chomp sound is synthesised with the Web Audio API, so no audio file is
+ * downloaded. Browsers block sound until the visitor interacts with the page, so
+ * the sound switches on at their first click, tap or key press anywhere on it.
  */
 const SPEED = 120; // css px per second
 const MARGIN = 120; // distance off-screen before the lap restarts
@@ -11,8 +14,50 @@ const PELLET_GAP = 22; // space between pellets
 const PAC_RADIUS = 11;
 const CHASE_DISTANCE = 90; // how far ahead of Pac-Man the dot runs
 
+function playChomp(ctx: AudioContext, flip: boolean) {
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const start = flip ? 260 : 420;
+  const end = flip ? 560 : 300;
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(start, now);
+  osc.frequency.exponentialRampToValueAtTime(end, now + 0.1);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.16, now + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.14);
+}
+
 export function PacmanStrip() {
   const ref = useRef<HTMLCanvasElement>(null);
+  const soundRef = useRef(false);
+  const audioRef = useRef<AudioContext | null>(null);
+
+  // Turn the sound on at the visitor's first click, tap or key press.
+  useEffect(() => {
+    const unlock = () => {
+      if (!audioRef.current) {
+        const AudioCtor =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        audioRef.current = new AudioCtor();
+      }
+      void audioRef.current.resume();
+      soundRef.current = true;
+      unlockEvents.forEach((name) => window.removeEventListener(name, unlock));
+    };
+    const unlockEvents = ["pointerdown", "keydown"] as const;
+    unlockEvents.forEach((name) => window.addEventListener(name, unlock));
+    return () => {
+      unlockEvents.forEach((name) => window.removeEventListener(name, unlock));
+      void audioRef.current?.close();
+      audioRef.current = null;
+      soundRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -33,10 +78,28 @@ export function PacmanStrip() {
     fit();
     window.addEventListener("resize", fit);
 
+    let lastCell = Number.NaN;
+
     const draw = (ms: number) => {
       const cy = height / 2;
       const lap = width + MARGIN * 2;
       const pacX = -MARGIN + ((ms / 1000) * SPEED) % lap;
+
+      // One chomp each time Pac-Man moves past a pellet. Large jumps (the lap
+      // restarting) are skipped so the wrap-around doesn't play a stray sound.
+      const cell = Math.floor(pacX / PELLET_GAP);
+      if (cell !== lastCell) {
+        const audio = audioRef.current;
+        if (
+          soundRef.current &&
+          audio &&
+          audio.state === "running" &&
+          Math.abs(cell - lastCell) < 4
+        ) {
+          playChomp(audio, (cell & 1) === 0);
+        }
+        lastCell = cell;
+      }
 
       ctx.clearRect(0, 0, width, height);
 
