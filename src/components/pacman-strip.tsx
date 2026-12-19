@@ -92,8 +92,13 @@ export function PacmanStrip() {
     };
   }, []);
 
+  // Centred on the header's bottom border (the nav is a positioned element, so
+  // this sits on that line instead of taking up its own band).
   return (
-    <div className="h-10 border-t border-border overflow-hidden" aria-hidden="true">
+    <div
+      className="absolute inset-x-0 top-full -translate-y-1/2 h-6 pointer-events-none"
+      aria-hidden="true"
+    >
       <canvas ref={ref} className="block w-full h-full" />
     </div>
   );
