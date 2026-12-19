@@ -609,14 +609,14 @@ function Home() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-px bg-border border border-border">
             {schedule.map((s) => (
               <div key={s.title} className="bg-background flex flex-col group overflow-hidden">
-                <div className="aspect-[4/3] overflow-hidden bg-surface relative">
+                <div className="overflow-hidden bg-surface relative">
                   <StorageImage
                     src={s.img}
                     alt={s.title}
                     loading="lazy"
                     width={800}
                     height={600}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    className="block w-full h-auto transition-transform duration-700 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-background/70 via-transparent to-transparent" />
                   <span
@@ -627,7 +627,7 @@ function Home() {
                     {s.days}
                   </span>
                 </div>
-                <div className="p-6">
+                <div className="p-6 flex-1">
                   <h5 className="font-display text-2xl uppercase mb-2">{s.title}</h5>
                   <p className="text-sm text-muted-foreground">{s.copy}</p>
                 </div>
