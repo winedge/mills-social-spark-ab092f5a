@@ -32,10 +32,10 @@ export function ShortsShowcase({
             <figure key={s.id} className="group w-[calc(50%-0.375rem)] md:w-[calc(33.333%-0.84rem)] lg:w-[calc(20%-1rem)]">
               <div className="relative aspect-[9/16] overflow-hidden rounded-sm bg-surface border border-border">
                 <iframe
-                  src={`https://www.youtube-nocookie.com/embed/${s.id}?rel=0&modestbranding=1`}
+                  src={`https://www.youtube-nocookie.com/embed/${s.id}?autoplay=1&mute=1&loop=1&playlist=${s.id}&playsinline=1&rel=0&modestbranding=1`}
                   title={s.title}
                   loading="lazy"
-                  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allow="autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
                   className="absolute inset-0 size-full"
                 />
