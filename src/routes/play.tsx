@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Target, Dices, Gamepad2, CircleDot, Trophy, Clock, Users, ChevronLeft, ChevronRight } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
+import { RalphHold } from "@/components/ralph-hold";
 import { InquiryForm } from "@/components/inquiry-form";
 import { SiteFooter } from "@/components/site-footer";
 import { BeerPong } from "@/components/beer-pong";
@@ -36,6 +37,7 @@ function PlayPage() {
   return (
     <div className="bg-background text-foreground font-body min-h-screen overflow-hidden">
       <SiteHeader />
+      <RalphHold />
 
       <PlayHero />
       <PoolSection />
