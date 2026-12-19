@@ -10,7 +10,8 @@ import { Toaster } from "@/components/ui/sonner";
 import LightRays from "@/components/LightRays";
 import concertImg from "@/assets/party-concert.jpg";
 import { usePartySpaces } from "@/lib/content";
-import { MediaMasonry } from "@/components/media-masonry";
+import { ShortsShowcase } from "@/components/shorts-showcase";
+import { PARTY_SHORTS } from "@/lib/shorts";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/party")({
@@ -180,7 +181,12 @@ function PartyPage() {
         </div>
       </div>
 
-      <MediaMasonry variant="party" />
+      <ShortsShowcase
+        eyebrow="The social edit / 02"
+        title="Made for your moments"
+        blurb="Big nights. Small details. Good company."
+        shorts={PARTY_SHORTS}
+      />
 
       {/* What we host */}
       <section className="py-20 px-6 border-b border-border">

@@ -6,7 +6,8 @@ import { openReservation } from "@/components/reservation-modal";
 import { InquiryForm } from "@/components/inquiry-form";
 import { Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { MediaMasonry } from "@/components/media-masonry";
+import { ShortsShowcase } from "@/components/shorts-showcase";
+import { EVENT_SHORTS } from "@/lib/shorts";
 import { StorageImage } from "@/components/storage-image";
 import { BlobDotsBackground } from "@/components/blob-dots-background";
 import concertImg from "@/assets/party-concert.jpg";
@@ -94,7 +95,13 @@ function EventsPage() {
               </div>
             )}
           </section>
-          <MediaMasonry variant="events" embedded />
+          <ShortsShowcase
+            embedded
+            eyebrow="The social edit / 01"
+            title="Moments at Mill's"
+            blurb="Music. People. A little after dark."
+            shorts={EVENT_SHORTS}
+          />
 
           {/* CTA Section */}
           <div className="relative overflow-hidden border-y border-accent/20 py-12 text-center">
