@@ -43,6 +43,7 @@ export type DbPartyShow = {
   event_type: string;
   genre: string;
   image_url: string | null;
+  ticket_url?: string | null;
   sort_order: number;
   active: boolean;
 };

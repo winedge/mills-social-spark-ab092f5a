@@ -465,6 +465,7 @@ export type Database = {
           genre: string
           id: string
           image_url: string | null
+          ticket_url: string | null
           sort_order: number
           time_label: string
           updated_at: string
@@ -479,6 +480,7 @@ export type Database = {
           genre?: string
           id?: string
           image_url?: string | null
+          ticket_url?: string | null
           sort_order?: number
           time_label: string
           updated_at?: string
@@ -493,6 +495,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           sort_order?: number
+          ticket_url?: string | null
           time_label?: string
           updated_at?: string
         }

@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { openReservation } from "@/components/reservation-modal";
 import { InquiryForm } from "@/components/inquiry-form";
-import { Calendar } from "lucide-react";
+import { ArrowUpRight, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ShortsShowcase } from "@/components/shorts-showcase";
 import { EVENT_SHORTS } from "@/lib/shorts";
@@ -90,6 +90,16 @@ function EventsPage() {
                     <p className="text-accent font-mono text-xs mb-2">{event.date_label} · {event.time_label}</p>
                     <h3 className="font-display text-2xl uppercase mb-1">{event.act}</h3>
                     <p className="text-sm text-muted-foreground">{event.genre}</p>
+                    {event.ticket_url && (
+                      <a
+                        href={event.ticket_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-4 inline-flex items-center gap-2 bg-accent px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-widest text-primary-foreground hover:opacity-90 transition-opacity"
+                      >
+                        Get tickets <ArrowUpRight aria-hidden="true" className="size-4" />
+                      </a>
+                    )}
                   </article>
                 ))}
               </div>

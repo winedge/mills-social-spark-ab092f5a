@@ -1003,7 +1003,7 @@ function CategoriesSection() {
 /* ================= PARTY (spaces + shows) ================= */
 
 type PartySpace = { id: string; name: string; capacity: string; price: string; description: string; icon: string; sort_order: number; active: boolean; };
-type PartyShow = { id: string; date_label: string; time_label: string; act: string; event_type: string; genre: string; image_url: string | null; sort_order: number; active: boolean; };
+type PartyShow = { id: string; date_label: string; time_label: string; act: string; event_type: string; genre: string; image_url: string | null; ticket_url?: string | null; sort_order: number; active: boolean; };
 
 function PartySection() {
   const [tab, setTab] = useState<"spaces" | "shows" | "events-gallery" | "party-gallery">("spaces");
@@ -1141,6 +1141,7 @@ function ShowsCrud() {
               date_label: String(fd.get("date_label")), time_label: String(fd.get("time_label")),
               act: String(fd.get("act")), event_type: String(fd.get("event_type")),
               genre: String(fd.get("genre")), image_url: String(fd.get("image_url") ?? "") || null,
+              ticket_url: String(fd.get("ticket_url") ?? "").trim() || null,
               sort_order: Number(fd.get("sort_order") ?? 0), active: fd.get("active") === "on",
             };
             const q = editing.id ? supabase.from("party_shows").update(payload).eq("id", editing.id) : supabase.from("party_shows").insert(payload);
@@ -1155,6 +1156,7 @@ function ShowsCrud() {
               <Input name="event_type" label="Type (Live Band / DJ Set…)" defaultValue={editing.event_type} required />
               <Input name="genre" label="Genre" defaultValue={editing.genre} />
             </div>
+            <Input name="ticket_url" label="Ticket link (optional, https://…)" defaultValue={editing.ticket_url ?? ""} />
             <ImageUploadField name="image_url" label="Event image" folder="events" defaultValue={editing.image_url ?? ""} />
             <div className="grid grid-cols-2 gap-3">
               <Input name="sort_order" label="Sort" type="number" defaultValue={editing.sort_order} />
