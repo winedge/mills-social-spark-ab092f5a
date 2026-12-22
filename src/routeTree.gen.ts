@@ -17,6 +17,7 @@ import { Route as EventsRouteImport } from './routes/events'
 import { Route as MenuRouteImport } from './routes/menu'
 import { Route as PartyRouteImport } from './routes/party'
 import { Route as PlayRouteImport } from './routes/play'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SportsRouteImport } from './routes/sports'
 import { Route as WifiRouteImport } from './routes/wifi'
 import { Route as EventsGalleryRouteImport } from './routes/events_.gallery'
@@ -62,6 +63,11 @@ const PlayRoute = PlayRouteImport.update({
   path: '/play',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SportsRoute = SportsRouteImport.update({
   id: '/sports',
   path: '/sports',
@@ -92,6 +98,7 @@ export interface FileRoutesByFullPath {
   '/menu': typeof MenuRoute
   '/party': typeof PartyRoute
   '/play': typeof PlayRoute
+  '/privacy': typeof PrivacyRoute
   '/sports': typeof SportsRoute
   '/wifi': typeof WifiRoute
   '/events/gallery': typeof EventsGalleryRoute
@@ -106,6 +113,7 @@ export interface FileRoutesByTo {
   '/menu': typeof MenuRoute
   '/party': typeof PartyRoute
   '/play': typeof PlayRoute
+  '/privacy': typeof PrivacyRoute
   '/sports': typeof SportsRoute
   '/wifi': typeof WifiRoute
   '/events/gallery': typeof EventsGalleryRoute
@@ -121,6 +129,7 @@ export interface FileRoutesById {
   '/menu': typeof MenuRoute
   '/party': typeof PartyRoute
   '/play': typeof PlayRoute
+  '/privacy': typeof PrivacyRoute
   '/sports': typeof SportsRoute
   '/wifi': typeof WifiRoute
   '/events_/gallery': typeof EventsGalleryRoute
@@ -137,6 +146,7 @@ export interface FileRouteTypes {
     | '/menu'
     | '/party'
     | '/play'
+    | '/privacy'
     | '/sports'
     | '/wifi'
     | '/events/gallery'
@@ -151,6 +161,7 @@ export interface FileRouteTypes {
     | '/menu'
     | '/party'
     | '/play'
+    | '/privacy'
     | '/sports'
     | '/wifi'
     | '/events/gallery'
@@ -165,6 +176,7 @@ export interface FileRouteTypes {
     | '/menu'
     | '/party'
     | '/play'
+    | '/privacy'
     | '/sports'
     | '/wifi'
     | '/events_/gallery'
@@ -180,6 +192,7 @@ export interface RootRouteChildren {
   MenuRoute: typeof MenuRoute
   PartyRoute: typeof PartyRoute
   PlayRoute: typeof PlayRoute
+  PrivacyRoute: typeof PrivacyRoute
   SportsRoute: typeof SportsRoute
   WifiRoute: typeof WifiRoute
   EventsGalleryRoute: typeof EventsGalleryRoute
@@ -244,6 +257,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlayRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sports': {
       id: '/sports'
       path: '/sports'
@@ -284,6 +304,7 @@ const rootRouteChildren: RootRouteChildren = {
   MenuRoute: MenuRoute,
   PartyRoute: PartyRoute,
   PlayRoute: PlayRoute,
+  PrivacyRoute: PrivacyRoute,
   SportsRoute: SportsRoute,
   WifiRoute: WifiRoute,
   EventsGalleryRoute: EventsGalleryRoute,

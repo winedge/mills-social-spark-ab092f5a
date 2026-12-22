@@ -27,7 +27,7 @@ export function WifiPrompt() {
           <Wifi className="h-7 w-7" />
         </div>
         <DialogTitle className="text-2xl">Need Wi-Fi?</DialogTitle>
-        <DialogDescription>Get free guest Wi-Fi while you're at Mills Modern Social.</DialogDescription>
+        <DialogDescription>Get free guest Wi-Fi while you're at Mill's Modern Social.</DialogDescription>
         <div className="mt-4 flex flex-col gap-2">
           <Link
             to="/wifi"

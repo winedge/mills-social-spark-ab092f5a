@@ -7,10 +7,12 @@
 
 export const INFO_BCC = "info@millsmodernsocial.com";
 
-export type MailRoute = "contact" | "events" | "play" | "party" | "careers";
+export type MailRoute = "table" | "contact" | "events" | "play" | "party" | "careers" | "newsletter";
 
 export const MAIL_ROUTES: Record<MailRoute, { to: string }> = {
-  contact: { to: "contactus@millsmodernsocial.com" },
+  table: { to: INFO_BCC },
+  contact: { to: INFO_BCC },
+  newsletter: { to: INFO_BCC },
   events: { to: "events@millsmodernsocial.com" },
   play: { to: "play@millsmodernsocial.com" },
   party: { to: "party@millsmodernsocial.com" },

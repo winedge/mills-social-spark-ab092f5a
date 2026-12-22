@@ -38,6 +38,18 @@ export const notifySpaceBooking = createServerFn({ method: "POST" })
     return notifySpace(data);
   });
 
+/** Fired right after a footer email sign-up is stored. */
+export const notifyNewsletterSignup = createServerFn({ method: "POST" })
+  .inputValidator((raw: unknown) => z.object({ email: z.string().email().max(255) }).parse(raw))
+  .handler(async ({ data }) => {
+    const { sendGuestConfirmation, sendRoutedEmail } = await import("./mail.server");
+    await Promise.all([
+      sendRoutedEmail("newsletter", "📬 New email sign-up", `New email sign-up: ${data.email}`),
+      sendGuestConfirmation("newsletter", data.email),
+    ]);
+    return { success: true };
+  });
+
 const ConfirmInput = z.object({
   kind: z.enum(["table", "space"]),
   id: z.string().uuid(),

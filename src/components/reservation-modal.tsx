@@ -1,4 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "@tanstack/react-router";
+import { trackTableRequest } from "@/lib/marketing";
+import { RequestNote } from "@/components/request-note";
 import { X, Calendar, Clock, Users, User, Mail, Phone, Check } from "lucide-react";
 
 export const RESERVATION_EVENT = "open-reservation";
@@ -76,16 +79,17 @@ export function ReservationModal() {
         const { notifyTableBooking } = await import("@/lib/notify.functions");
         await notifyTableBooking({ data: payload });
       } catch (waErr) {
-        console.warn("WhatsApp notify failed", waErr);
+        console.warn("Table request notification failed", waErr);
       }
+      trackTableRequest();
 
       setStatus("success");
       form.reset();
-      setTimeout(() => setOpen(false), 2200);
+      setTimeout(() => setOpen(false), 5000);
     } catch (err) {
       console.error(err);
       setStatus("idle");
-      setError("Couldn't send reservation. Please call us or try again.");
+      setError("Couldn't send your request. Please call us or try again.");
     }
   };
 
@@ -123,7 +127,7 @@ export function ReservationModal() {
 
       {/* Panel */}
       <div
-        className={`relative w-full max-w-lg bg-surface border border-border shadow-2xl will-change-transform ${
+        className={`relative w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto bg-surface border border-border shadow-2xl will-change-transform ${
           mounted && open ? "res-panel-in" : "res-panel-out"
         }`}
       >
@@ -157,10 +161,10 @@ export function ReservationModal() {
                 <Check className="size-8 text-accent" strokeWidth={3} />
               </div>
               <h3 className="font-display text-2xl uppercase tracking-tight mb-2">
-                Table Reserved
+                Request Sent
               </h3>
               <p className="text-muted-foreground text-sm">
-                We'll send a confirmation shortly. See you soon.
+                Your table is not confirmed yet. Our events team will reply within one business day.
               </p>
             </div>
           ) : (
@@ -214,6 +218,15 @@ export function ReservationModal() {
                 </Field>
               </div>
 
+              <Link
+                to="/party"
+                hash="quote"
+                onClick={() => setOpen(false)}
+                className="block text-sm text-accent underline underline-offset-4 hover:brightness-110"
+              >
+                13 or more? Plan a group event
+              </Link>
+
               <Field label="Special Requests (Optional)">
                 <textarea
                   name="special_requests"
@@ -234,11 +247,9 @@ export function ReservationModal() {
                 disabled={status === "submitting"}
                 className="w-full bg-accent text-primary-foreground py-4 font-bold uppercase tracking-widest text-sm hover:brightness-110 active:scale-[0.99] transition disabled:opacity-70"
               >
-                {status === "submitting" ? "Reserving…" : "Confirm Reservation"}
+                {status === "submitting" ? "Sending…" : "Request a Table"}
               </button>
-              <p className="text-center font-mono text-[10px] text-muted-foreground uppercase tracking-widest">
-                83 E Broadway Rd · Tempe, AZ
-              </p>
+              <RequestNote className="text-center" />
             </form>
 
           )}

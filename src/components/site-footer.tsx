@@ -1,6 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Loader2, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { Link } from "@tanstack/react-router";
+import { BUSINESS, HOURS_SUMMARY, realLink } from "@/lib/business-info";
+import { trackSignup } from "@/lib/marketing";
+import { notifyNewsletterSignup } from "@/lib/notify.functions";
+import { RequestNote } from "@/components/request-note";
 import { useContactInfo } from "@/lib/content";
 
 function NewsletterForm() {
@@ -17,14 +22,19 @@ function NewsletterForm() {
     const { error } = await (supabase as any)
       .from("newsletter_subscribers")
       .insert({ email, source: "footer" });
-    if (error && !String(error.message).toLowerCase().includes("duplicate")) {
+    const already = !!error && String(error.message).toLowerCase().includes("duplicate");
+    if (error && !already) {
       setStatus("error");
       setMsg("Couldn't sign you up. Try again.");
       return;
     }
+    if (!already) {
+      trackSignup();
+      notifyNewsletterSignup({ data: { email } }).catch((e) => console.warn("Sign-up email failed", e));
+    }
     form.reset();
     setStatus("done");
-    setMsg("You're in. Watch your inbox.");
+    setMsg(already ? "You're already on the list." : "You're in. Thanks for signing up.");
     setTimeout(() => setStatus("idle"), 4000);
   };
 
@@ -52,12 +62,14 @@ function NewsletterForm() {
           {msg}
         </p>
       )}
+      <RequestNote booking={false} />
     </form>
   );
 }
 
 export function SiteFooter() {
   const contact = useContactInfo();
+  const tiktok = realLink(contact?.tiktok_url);
   const [year, setYear] = useState(2026);
   useEffect(() => setYear(new Date().getFullYear()), []);
 
@@ -70,16 +82,14 @@ export function SiteFooter() {
             <span className="text-accent">hang.</span>
           </div>
           <div className="space-y-3 font-mono text-sm">
-            <p>{contact?.address_line ?? "425 S MILL AVE, TEMPE, AZ 85281"}</p>
-            <p className="text-muted-foreground">{contact?.hours_weekday ?? "SUN to THU · 11AM to 12AM"}</p>
-            <p className="text-muted-foreground">{contact?.hours_weekend ?? "FRI to SAT · 11AM to 2AM"}</p>
-            {contact?.phone && (
-              <p className="text-muted-foreground pt-3">
-                <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`} className="hover:text-accent">
-                  {contact.phone}
-                </a>
-              </p>
-            )}
+            <p>{contact?.address_line ?? BUSINESS.address}</p>
+            <p className="text-muted-foreground">{contact?.hours_weekday ?? HOURS_SUMMARY[0]}</p>
+            <p className="text-muted-foreground">{contact?.hours_weekend ?? HOURS_SUMMARY[1]}</p>
+            <p className="text-muted-foreground pt-3">
+              <a href={`tel:${BUSINESS.phoneTel}`} className="hover:text-accent">
+                {contact?.phone || BUSINESS.phone}
+              </a>
+            </p>
             <div className="text-muted-foreground space-y-1">
               <p>
                 <span className="text-[10px] uppercase opacity-50 mr-2">Info</span>
@@ -114,14 +124,17 @@ export function SiteFooter() {
             <NewsletterForm />
           </div>
           <div className="flex gap-6">
-            <a href={contact?.instagram_url || "#"} target="_blank" rel="noreferrer" className="text-xs font-bold uppercase tracking-widest transition-colors" style={{ color: "#E4405F" }}>Instagram</a>
-            <a href="https://www.facebook.com/MillsModernSocial" target="_blank" rel="noreferrer" className="text-xs font-bold uppercase tracking-widest transition-colors" style={{ color: "#1877F2" }}>Facebook</a>
-            <a href={contact?.tiktok_url || "#"} target="_blank" rel="noreferrer" className="text-xs font-bold uppercase tracking-widest transition-colors" style={{ color: "#FFFFFF" }}>TikTok</a>
+            <a href={realLink(contact?.instagram_url) ?? BUSINESS.instagramUrl} target="_blank" rel="noreferrer" className="text-xs font-bold uppercase tracking-widest transition-colors" style={{ color: "#E4405F" }}>Instagram</a>
+            <a href={BUSINESS.facebookUrl} target="_blank" rel="noreferrer" className="text-xs font-bold uppercase tracking-widest transition-colors" style={{ color: "#1877F2" }}>Facebook</a>
+            {tiktok && (
+              <a href={tiktok} target="_blank" rel="noreferrer" className="text-xs font-bold uppercase tracking-widest transition-colors" style={{ color: "#FFFFFF" }}>TikTok</a>
+            )}
           </div>
         </div>
       </div>
-      <div className="max-w-7xl mx-auto mt-24 pt-8 border-t border-border flex flex-col md:flex-row justify-between items-center gap-2 opacity-50 text-[10px] font-mono tracking-tighter">
-        <span>© {year} MILLS MODERN SOCIAL · ALL RIGHTS RESERVED</span>
+      <div className="max-w-7xl mx-auto mt-24 pt-8 border-t border-border flex flex-col md:flex-row justify-between items-center gap-2 text-muted-foreground text-[11px] font-mono tracking-tighter">
+        <span>© {year} MILL'S MODERN SOCIAL · ALL RIGHTS RESERVED</span>
+        <Link to="/privacy" className="underline underline-offset-2 hover:text-accent">PRIVACY POLICY</Link>
         <span>TEMPE, ARIZONA</span>
       </div>
       <div className="max-w-7xl mx-auto mt-4 text-center font-mono text-[10px] tracking-[0.25em] uppercase text-muted-foreground">

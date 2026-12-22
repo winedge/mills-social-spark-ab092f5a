@@ -20,7 +20,7 @@ export const signInGuestWifi = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: config, error } = await supabaseAdmin.from("wifi_unifi_config").select("*").eq("id", 1).maybeSingle();
     if (error || !config?.access_enabled || !config.privacy_reviewed || !config.last_test_ok || !config.api_key_encrypted || !config.site_id) {
-      throw new Error("Guest Wi-Fi setup is not complete. Your details were not saved. Please ask a Mills team member.");
+      throw new Error("Guest Wi-Fi setup is not complete. Your details were not saved. Please ask a Mill's team member.");
     }
     const { data: settings } = await supabaseAdmin.storage.from("site-media").download("wifi/settings.json");
     if (!settings) throw new Error("Restaurant network verification is not configured.");
@@ -39,7 +39,7 @@ export const signInGuestWifi = createServerFn({ method: "POST" })
       result = await authorizeConnectedGuest({ consoleId: config.console_id, siteId: config.site_id,
         apiKey: await decryptUnifiKey(config.api_key_encrypted, secret), mac: data.mac, ap: data.ap, sessionMinutes: config.session_minutes });
     } catch {
-      throw new Error("Your guest device or internet access could not be confirmed. Rejoin the Mills guest network or ask a team member.");
+      throw new Error("Your guest device or internet access could not be confirmed. Rejoin the Mill's guest network or ask a team member.");
     }
     // Wi-Fi access never depends on marketing consent; record the guest after access is granted.
     const now = new Date().toISOString();

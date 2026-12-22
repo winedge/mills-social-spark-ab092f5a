@@ -2,6 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { shouldHideFromSearch, siteResponse } from "./lib/site-requests";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -37,12 +38,28 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   });
 }
 
+/**
+ * Go-live switch: set SITE_LIVE=true in the server's .env on launch day.
+ * Until then every page tells Google not to list it.
+ */
+const siteIsLive = () => process.env.SITE_LIVE === "true";
+
+function withSearchRules(pathname: string, response: Response): Response {
+  if (!shouldHideFromSearch(pathname, siteIsLive())) return response;
+  const headers = new Headers(response.headers);
+  headers.set("x-robots-tag", "noindex, nofollow");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const { pathname } = new URL(request.url);
+      const direct = siteResponse(pathname, siteIsLive());
+      if (direct) return direct;
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      return withSearchRules(pathname, await normalizeCatastrophicSsrResponse(response));
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {

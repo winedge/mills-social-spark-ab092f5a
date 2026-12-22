@@ -2489,15 +2489,14 @@ function ApplicationsSection() {
                   </td>
                   <td className="px-4 py-3 text-right space-x-1 whitespace-nowrap">
                     {r.resume_url && (
-                      <a 
-                        href={r.resume_url} 
-                        target="_blank" 
-                        rel="noopener noreferrer" 
+                      <button
+                        type="button"
+                        onClick={() => openResume(r.resume_url)}
                         className="inline-flex items-center justify-center p-1.5 border border-border hover:bg-accent hover:text-white transition-colors"
-                        title="Download Resume"
+                        title="Open resume"
                       >
                         <FileText className="size-3.5" />
-                      </a>
+                      </button>
                     )}
                     <button 
                       onClick={() => updateStatus(r.id, "reviewed")} 
@@ -2530,4 +2529,19 @@ function ApplicationsSection() {
     </div>
   );
 
+}
+
+/** Resumes are private: make a link that works for one minute, only for a signed-in admin. */
+async function openResume(url: string) {
+  const path = decodeURIComponent(url.split("/site_assets/")[1] ?? "");
+  if (!path) return void window.open(url, "_blank", "noopener");
+  const tab = window.open("", "_blank"); // open before waiting, or pop-up blockers stop it
+  const { data, error } = await supabase.storage.from("site_assets").createSignedUrl(path, 60);
+  if (error || !data) {
+    tab?.close();
+    alert("Couldn't open this resume. " + (error?.message ?? ""));
+  } else if (tab) {
+    tab.opener = null;
+    tab.location.href = data.signedUrl;
+  }
 }

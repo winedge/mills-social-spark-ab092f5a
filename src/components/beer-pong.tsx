@@ -45,7 +45,7 @@ export function BeerPong() {
             </h2>
             <p className="text-foreground/70 text-pretty mb-6 max-w-lg">
               Ten cups. Ten shots. Drag back to load your throw, steer left or right, and let it fly.
-              Sink enough cups and walk away with a real discount code for your next visit at Mills.
+              Sink enough cups and walk away with a real discount code for your next visit at Mill's.
             </p>
 
             <ul className="font-mono text-[11px] uppercase tracking-widest text-foreground/60 space-y-2 mb-8">

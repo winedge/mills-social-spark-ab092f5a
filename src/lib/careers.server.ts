@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "../integrations/supabase/client.server";
-import { sendRoutedEmail } from "./mail.server";
+import { sendGuestConfirmation, sendRoutedEmail } from "./mail.server";
 
 export type CareerApplication = {
   fullName: string;
@@ -11,22 +11,30 @@ export type CareerApplication = {
 };
 
 async function getConfiguredNotificationEmail(): Promise<string[]> {
-  const { data } = await supabaseAdmin
-    .from("site_settings")
-    .select("notification_email")
-    .eq("id", 1)
-    .maybeSingle();
-  const configured = (data as any)?.notification_email;
-  return configured ? [configured] : [];
+  try {
+    const { data } = await supabaseAdmin
+      .from("site_settings")
+      .select("notification_email")
+      .eq("id", 1)
+      .maybeSingle();
+    const configured = (data as any)?.notification_email;
+    return configured ? [configured] : [];
+  } catch {
+    return []; // no service role key: work-mms@ and info@ still get the email
+  }
 }
 
 async function getAdminWhatsApp(): Promise<string> {
-  const { data } = await supabaseAdmin
-    .from("site_settings")
-    .select("whatsapp_number")
-    .eq("id", 1)
-    .maybeSingle();
-  return (data as any)?.whatsapp_number?.replace(/[^\d]/g, "") ?? "";
+  try {
+    const { data } = await supabaseAdmin
+      .from("site_settings")
+      .select("whatsapp_number")
+      .eq("id", 1)
+      .maybeSingle();
+    return (data as any)?.whatsapp_number?.replace(/[^\d]/g, "") ?? "";
+  } catch {
+    return "";
+  }
 }
 
 export async function notifyCareerApplication(app: CareerApplication) {
@@ -41,10 +49,12 @@ export async function notifyCareerApplication(app: CareerApplication) {
     `Email: ${app.email}`,
     `Phone: ${app.phone}`,
     app.message ? `Message: ${app.message}` : "",
-    `Resume: ${app.resumeUrl}`,
+    // Resumes are private, so the file opens from the admin panel rather than a link.
+    app.resumeUrl ? "Resume: attached. Open it in the admin panel under Job Applications." : "Resume: not attached",
   ].filter(Boolean).join("\n");
 
-  await sendRoutedEmail("careers", subject, body, configuredEmails);
+  await sendRoutedEmail("careers", subject, body, { extraBcc: configuredEmails, replyTo: app.email });
+  await sendGuestConfirmation("careers", app.email);
 
   // WhatsApp Notification (using existing logic)
   if (adminWhatsApp) {
@@ -55,7 +65,7 @@ export async function notifyCareerApplication(app: CareerApplication) {
       `👤 *Name:* ${app.fullName}`,
       `💼 *Role:* ${app.jobTitle}`,
       `📧 *Email:* ${app.email}`,
-      `📎 *Resume:* ${app.resumeUrl}`
+      `📎 *Resume:* ${app.resumeUrl ? "in the admin panel" : "not attached"}`
     ].join("\n");
     await sendWhatsApp(adminWhatsApp, waBody, true);
   }

@@ -56,7 +56,20 @@ export function formatSpaceMessage(r: SpaceBooking): string {
     .join("\n");
 }
 
-/** Confirmation sent to the CUSTOMER's WhatsApp. */
+/** Sent to the CUSTOMER right after they ask for a table; staff confirm it later. */
+export function formatTableReceived(r: TableBooking): string {
+  return [
+    `Hi ${r.name}! 🍻`,
+    "",
+    "We've received your table request at *Mill's Modern Social*:",
+    `📅 ${r.date}  •  🕒 ${r.time}`,
+    `👥 ${r.party_size} guests`,
+    "",
+    "This is a request, not a confirmed booking. Our events team will reply within one business day.",
+  ].join("\n");
+}
+
+/** Confirmation sent to the CUSTOMER's WhatsApp once staff confirm. */
 export function formatTableConfirmation(r: TableBooking): string {
   return [
     `Hi ${r.name}! 🍻`,

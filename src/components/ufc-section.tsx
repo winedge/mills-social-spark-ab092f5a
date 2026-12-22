@@ -426,7 +426,7 @@ export function UfcSection() {
               UFC <span className="text-accent">fight nights</span>
             </h3>
             <p className="text-muted-foreground text-pretty">
-              Every card, every main event - live at Mills. Grab a booth, order a
+              Every card, every main event - live at Mill's. Grab a booth, order a
               round, and watch the octagon on the loudest screens in Tempe.
             </p>
           </div>
@@ -472,7 +472,7 @@ export function UfcSection() {
           <div className="border border-border p-8 font-mono text-xs text-muted-foreground text-center">
             {(data as { error?: string }).error
               ? "Live fight data is temporarily unavailable - check back shortly."
-              : "No fight nights announced yet. Check back soon for the next card showing at Mills."}
+              : "No fight nights announced yet. Check back soon for the next card showing at Mill's."}
           </div>
         )}
 

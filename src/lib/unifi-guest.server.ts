@@ -8,7 +8,7 @@ export async function authorizeConnectedGuest(options: {
   const headers = { "X-API-Key": options.apiKey, Accept: "application/json" };
   const call = async (url: string, init: RequestInit = {}) => {
     const response = await request(url, { ...init, headers: { ...headers, ...init.headers }, redirect: "manual", signal: AbortSignal.timeout(12000) });
-    if (!response.ok) throw new Error("UniFi could not confirm access. Please ask a Mills team member.");
+    if (!response.ok) throw new Error("UniFi could not confirm access. Please ask a Mill's team member.");
     return response.json() as Promise<unknown>;
   };
   const query = new URLSearchParams({ limit: "2", filter: `macAddress.eq('${macAddressSchema.parse(options.mac)}')` });

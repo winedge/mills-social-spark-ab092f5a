@@ -85,7 +85,7 @@ export function DailySpecialsSkeleton() {
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
       {Array.from({ length: 3 }).map((_, i) => (
-        <div key={i}>
+        <div key={i} className={i > 0 ? "hidden md:block" : undefined}>
           <Shimmer className="aspect-[4/5] w-full mb-6" />
           <div className="flex justify-between gap-4">
             <div className="flex-1">
@@ -104,7 +104,7 @@ export function WeeklyPulseSkeleton() {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-px bg-border border border-border">
       {Array.from({ length: 4 }).map((_, i) => (
-        <div key={i} className="bg-background">
+        <div key={i} className={i > 0 ? "hidden bg-background md:block" : "bg-background"}>
           <Shimmer className="aspect-[4/3] w-full" />
           <div className="p-6">
             <Shimmer className="h-6 w-1/2 mb-3" />

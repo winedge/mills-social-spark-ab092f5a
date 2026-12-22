@@ -8,17 +8,15 @@ import { SportsFightHero } from "@/components/sports-fight-hero";
 import { useSportsSchedule } from "@/lib/content";
 import sportsBarBg from "@/assets/sports-bar-bg.png";
 
+import { pageHead } from "@/lib/seo";
+
 export const Route = createFileRoute("/sports")({
-  head: () => ({
-    meta: [
-      { title: "Sports - NFL, UFC, Boxing, MLB & NFL 2026 | Mills Modern Social" },
-      { name: "description", content: "Live NFL scoreboard, every UFC and boxing PPV, every MLB game, and full NFL 2026 season coverage - live at Mills Modern Social in Tempe." },
-      { property: "og:title", content: "Every game, every night - Mills Modern Social" },
-      { property: "og:description", content: "NFL, UFC, boxing, MLB, and NFL 2026 on 40+ screens in Tempe." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    pageHead(
+      "/sports",
+      "Watch UFC, NFL & College Games in Tempe | Mill's Modern Social",
+      "Catch UFC, NFL and college games on big screens in Tempe. See the schedule and reserve your table.",
+    ),
   loader: ({ context }) =>
     Promise.all([
       context.queryClient.ensureQueryData(ufcQueryOptions),

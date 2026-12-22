@@ -10,20 +10,20 @@ import { submitCareerApplication } from "@/lib/careers.functions";
 import { useServerFn } from "@tanstack/react-start";
 
 import WarpText from "@/components/ui/warp-text";
+import { RequestNote } from "@/components/request-note";
+import { trackLead } from "@/lib/marketing";
 import teamPhoto from "@/assets/team-photo.jpg";
 
 
+import { pageHead } from "@/lib/seo";
+
 export const Route = createFileRoute("/careers")({
-  head: () => ({
-    meta: [
-      { title: "Careers - Mill's Modern Social" },
-      { property: "og:title", content: "Careers | Mill's Modern Social" },
-      { property: "og:description", content: "Explore open positions and join the team at Mill's Modern Social in Tempe." },
-      { name: "description", content: "Join the team at Mill's Modern Social. View open positions and apply to become part of Tempe's favorite sports bar and kitchen." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    pageHead(
+      "/careers",
+      "Jobs in Tempe, AZ | Mill's Modern Social",
+      "Join the team at Mill's Modern Social in Tempe. See open bar, kitchen and server jobs and apply online.",
+    ),
   component: CareersPage,
 });
 
@@ -61,15 +61,19 @@ function CareersPage() {
       let resumeUrl = "";
       
       if (resumeFile) {
-        const fileExt = resumeFile.name.split('.').pop();
-        const fileName = `${Math.random().toString(36).substring(2)}-${Date.now()}.${fileExt}`;
+        const fileExt = resumeFile.name.split('.').pop()?.toLowerCase();
+        const fileName = `${crypto.randomUUID()}.${fileExt}`; // unguessable: resumes are private
         const filePath = `resumes/${fileName}`;
 
         const { error: uploadError } = await supabase.storage
           .from("site_assets")
           .upload(filePath, resumeFile);
 
-        if (uploadError) throw uploadError;
+        if (uploadError) {
+          console.error("Resume upload failed:", uploadError);
+          toast.error("We couldn't upload your resume. Remove it to apply without it, or email it to work-mms@millsmodernsocial.com.");
+          return;
+        }
 
         const { data: urlData } = supabase.storage
           .from("site_assets")
@@ -108,6 +112,7 @@ function CareersPage() {
         // Don't fail the user submission if just the notification fails
       }
 
+      trackLead("careers");
       setSubmitted(true);
       setResumeFile(null);
       toast.success("Application submitted successfully!");
@@ -138,7 +143,8 @@ function CareersPage() {
 
         <div className="max-w-7xl mx-auto relative z-10">
           <div className="text-center max-w-4xl mx-auto">
-            <div className="mb-4">
+            <h1 className="sr-only">Jobs at Mill's Modern Social in Tempe, AZ</h1>
+            <div className="mb-4" aria-hidden="true">
               <WarpText
                 text="WORK WITH US"
                 color="#ffffff"
@@ -362,6 +368,7 @@ function CareersPage() {
                         />
                       </div>
 
+                      <RequestNote booking={false} />
                       <button
                         type="submit"
                         disabled={isSubmitting}

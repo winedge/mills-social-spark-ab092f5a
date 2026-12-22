@@ -1,119 +1,64 @@
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { z } from "zod";
-import { toast } from "sonner";
-import { Users, Calendar, MapPin, Cake, Briefcase, Sparkles, GraduationCap, Handshake, Beer } from "lucide-react";
-import * as Icons from "lucide-react";
-import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
-import { Toaster } from "@/components/ui/sonner";
+import { Beer, Briefcase, Cake, GraduationCap, Handshake, Sparkles } from "lucide-react";
+import { CorporateEvents } from "@/components/corporate-events";
 import LightRays from "@/components/LightRays";
-import concertImg from "@/assets/party-concert.jpg";
-import { usePartySpaces } from "@/lib/content";
+import { QuoteForm } from "@/components/quote-form";
 import { ShortsShowcase } from "@/components/shorts-showcase";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
+import concertImg from "@/assets/party-concert.jpg";
+import { BUSINESS, WEEKLY_EVENTS } from "@/lib/business-info";
+import { usePartySpaces } from "@/lib/content";
+import { mergeSpaces, PARTY_FAQS, spaceOption, type PartySpace } from "@/lib/party";
+import { pageHead } from "@/lib/seo";
 import { PARTY_SHORTS } from "@/lib/shorts";
-import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/party")({
-  head: () => ({
-    meta: [
-      { title: "Private Parties & Spaces | Mill's Modern Social, Tempe" },
-      { name: "description", content: "Celebrate at Mill's Modern Social in Tempe. Explore five private event spaces and request your next party." },
-      { property: "og:title", content: "Live Events & Private Parties - Mills Modern Social" },
-      { property: "og:description", content: "Stage lights, live music, and unforgettable nights in Tempe, AZ." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    pageHead(
+      "/party",
+      "Corporate Events & Private Parties in Tempe | Mill's Modern Social",
+      "Host team dinners, happy hours, team building and holiday parties in Tempe. Private spaces, food packages, big screens and games. Request a quote.",
+    ),
   component: PartyPage,
 });
 
+const TICKER = [
+  ...[WEEKLY_EVENTS.liveMusic, WEEKLY_EVENTS.djNights, WEEKLY_EVENTS.noCover]
+    .filter((e) => e.confirmed)
+    .map((e) => e.label.toUpperCase()),
+  "PRIVATE BOOKINGS 7 DAYS A WEEK",
+  "SPACES FROM 60 TO 500+ GUESTS",
+  "FULL STAGE + PA SYSTEM",
+  "POOL, DARTS AND ARCADE",
+  "TEMPE, AZ",
+];
 
-function iconFor(name: string) {
-  const C = (Icons as any)[name];
-  return (C ?? Users) as typeof Users;
-}
-
-const formSchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(100),
-  email: z.string().trim().email("Invalid email").max(255),
-  phone: z.string().trim().min(7, "Phone is required").max(30),
-  date: z.string().min(1, "Pick a date"),
-  size: z.coerce.number().int().min(1, "At least 1").max(500, "Too large"),
-  space: z.enum([
-    "Bar Lounge (up to 60)",
-    "Main Dining Room (up to 100)",
-    "Flex Room (up to 100)",
-    "Main Dining + Flex (up to 250)",
-    "Full Buyout (500+)",
-    "Not sure yet",
-  ]),
-  message: z.string().trim().max(1000).optional().or(z.literal("")),
-});
+const PRIVATE_PARTIES = [
+  { icon: Cake, title: "Birthday", desc: "Candles, cake, and a room full of your people - we handle the rest." },
+  { icon: Briefcase, title: "Corporate", desc: "Team offsites, launches, and holiday parties with food, drinks, and AV ready.", href: "#corporate" },
+  { icon: Sparkles, title: "Quinceañera", desc: "Dinner, dancing, and a grand entrance - choreographed down to the last detail." },
+  { icon: GraduationCap, title: "Graduation", desc: "Caps off, drinks up - celebrate the degree with the whole crew." },
+  { icon: Handshake, title: "Frat & Sorority", desc: "Formals, bid nights, and philanthropy events with room for the whole chapter." },
+  { icon: Beer, title: "Bachelor Party", desc: "Last ride before the ring - tables, stages, and late nights sorted." },
+];
 
 function PartyPage() {
-  const [submitting, setSubmitting] = useState(false);
-  const dbSpaces = usePartySpaces();
-  const spaces = dbSpaces.map((s) => ({
-    icon: iconFor(s.icon),
-    name: s.name,
-    capacity: s.capacity,
-    price: s.price,
-    desc: s.description,
-  }));
+  const rows = usePartySpaces();
+  const spaces = useMemo(() => mergeSpaces(rows), [rows]);
+  const [space, setSpace] = useState("Not sure yet");
+  const formRef = useRef<HTMLElement>(null);
 
-  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setSubmitting(true);
-    const fd = new FormData(e.currentTarget);
-    const parsed = formSchema.safeParse({
-      name: fd.get("name"),
-      email: fd.get("email"),
-      phone: fd.get("phone"),
-      date: fd.get("date"),
-      size: fd.get("size"),
-      space: fd.get("space"),
-      message: fd.get("message") ?? "",
-    });
-    if (!parsed.success) {
-      toast.error(parsed.error.issues[0]?.message ?? "Please check the form");
-      setSubmitting(false);
-      return;
-    }
-    try {
-      const { supabase } = await import("@/integrations/supabase/client");
-      const payload = {
-        name: parsed.data.name,
-        email: parsed.data.email,
-        phone: parsed.data.phone,
-        event_date: parsed.data.date,
-        party_size: parsed.data.size,
-        space: parsed.data.space,
-        message: parsed.data.message || null,
-      };
-      const { error } = await supabase.from("space_reservations").insert(payload);
-      if (error) throw error;
-      try {
-        const { notifySpaceBooking } = await import("@/lib/notify.functions");
-        await notifySpaceBooking({ data: payload });
-      } catch (waErr) {
-        console.warn("WhatsApp notify failed", waErr);
-      }
-
-      toast.success("Thanks! We'll be in touch within 24 hours.");
-      (e.target as HTMLFormElement).reset();
-    } catch (err) {
-      console.error(err);
-      toast.error("Couldn't send request. Please try again or call us.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
+  const requestQuote = (picked?: PartySpace) => {
+    if (picked) setSpace(spaceOption(picked));
+    // Next frame, once the closed room dialog has given scrolling back to the page.
+    requestAnimationFrame(() => formRef.current?.scrollIntoView({ block: "start" }));
+  };
 
   return (
     <div className="bg-background text-foreground font-body min-h-screen">
       <SiteHeader />
-      <Toaster />
 
       {/* Hero - concert vibe with LightRays */}
       <section className="relative min-h-[85vh] flex items-center border-b border-border overflow-hidden bg-background">
@@ -121,7 +66,7 @@ function PartyPage() {
         <div className="absolute inset-0">
           <img
             src={concertImg}
-            alt="Live concert at Mills Modern Social"
+            alt="Live concert at Mill's Modern Social"
             className="w-full h-full object-cover opacity-60"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-background/70 via-background/40 to-background" />
@@ -154,209 +99,123 @@ function PartyPage() {
           </h1>
           <p className="text-foreground/80 max-w-2xl text-pretty text-lg md:text-xl mb-8">
             Brunch birthdays at 11, quinceañeras after dinner, buyouts at midnight.
-            Whatever the occasion and whatever the hour - Mills is where Tempe celebrates.
+            Whatever the occasion and whatever the hour - Mill's is where Tempe celebrates.
           </p>
-          <div className="flex flex-wrap gap-3">
-            <a href="#reserve" className="px-8 h-12 inline-flex items-center bg-accent text-primary-foreground font-bold uppercase tracking-widest text-sm hover:scale-105 transition-transform">
-              Reserve a space →
+          <div className="grid grid-cols-2 gap-3 sm:flex">
+            <a href="#corporate" className="px-3 sm:px-8 h-12 inline-flex items-center justify-center whitespace-nowrap bg-accent text-primary-foreground font-bold uppercase tracking-wide sm:tracking-widest text-xs sm:text-sm hover:brightness-110 transition">
+              Corporate Events
             </a>
-            <Button asChild variant="outline" className="h-12 px-8 uppercase font-bold bg-background/30 text-foreground border-foreground/40"><Link to="/events">Upcoming events</Link></Button>
+            <a href="#private" className="px-3 sm:px-8 h-12 inline-flex items-center justify-center whitespace-nowrap border border-foreground/40 bg-background/40 font-bold uppercase tracking-wide sm:tracking-widest text-xs sm:text-sm hover:border-accent hover:text-accent transition-colors">
+              Private Parties
+            </a>
           </div>
         </div>
       </section>
 
-      {/* Marquee ticker */}
+      <CorporateEvents spaces={spaces} onRequest={requestQuote} />
+
+      {/* Ticker */}
       <div className="border-b border-border bg-accent text-primary-foreground overflow-hidden">
-        <div className="flex whitespace-nowrap animate-[marquee_35s_linear_infinite] py-3">
-          {Array.from({ length: 2 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-8 pr-8 font-mono text-xs tracking-[0.25em]">
-              <span>★ LIVE MUSIC THU to SAT</span>
-              <span>★ DJ NIGHTS EVERY WEEKEND</span>
-              <span>★ PRIVATE BOOKINGS 7 DAYS A WEEK</span>
-              <span>★ NO COVER BEFORE 9PM</span>
-              <span>★ FULL STAGE + PA SYSTEM</span>
-              <span>★ TEMPE, AZ</span>
+        <div className="flex w-max whitespace-nowrap animate-[marquee_35s_linear_infinite] py-3">
+          {[0, 1].map((copy) => (
+            <div key={copy} aria-hidden={copy === 1} className="flex items-center gap-8 pr-8 font-mono text-xs tracking-[0.25em]">
+              {[...TICKER, ...TICKER].map((t, i) => <span key={i}>★ {t}</span>)}
             </div>
           ))}
         </div>
       </div>
+
+      {/* Private parties */}
+      <section id="private" className="scroll-mt-24 py-16 md:py-24 px-6 border-b border-border">
+        <div className="max-w-7xl mx-auto">
+          <h2 className="font-display text-5xl md:text-6xl uppercase">
+            Private <span className="text-accent italic">parties</span>
+          </h2>
+          <p className="mt-4 mb-10 max-w-2xl text-lg text-foreground/80">
+            The same rooms, food and games are yours for birthdays, graduations and everything in between.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {PRIVATE_PARTIES.map((c) => (
+              <div key={c.title} className="relative border border-border bg-surface/40 p-7 hover:border-accent transition-colors">
+                <c.icon className="size-7 text-accent mb-5" />
+                <h3 className="font-display text-3xl uppercase mb-2">{c.title}</h3>
+                <p className="text-muted-foreground text-pretty">{c.desc}</p>
+                {c.href && (
+                  <a href={c.href} className="mt-4 inline-block text-sm font-semibold text-accent underline underline-offset-4 after:absolute after:inset-0">
+                    See corporate events
+                  </a>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Quote form */}
+      <section id="quote" ref={formRef} className="scroll-mt-24 py-16 md:py-24 px-6">
+        <div className="max-w-5xl mx-auto">
+          <h2 className="font-display text-5xl md:text-6xl uppercase">
+            Request a <span className="text-accent italic">quote</span>
+          </h2>
+          <p className="mt-4 mb-10 max-w-2xl text-lg text-foreground/80">
+            Tell us about your event, or call us at{" "}
+            <a href={`tel:${BUSINESS.phoneTel}`} className="text-accent underline underline-offset-4">{BUSINESS.phone}</a>.
+          </p>
+          <QuoteForm spaces={spaces} space={space} onSpaceChange={setSpace} />
+        </div>
+      </section>
+
+      {PARTY_FAQS.length > 0 && (
+        <section className="px-6 pb-16 md:pb-24">
+          <div className="max-w-5xl mx-auto">
+            <h2 className="font-display text-4xl md:text-5xl uppercase mb-6">Common questions</h2>
+            <div className="divide-y divide-border border-y border-border">
+              {PARTY_FAQS.map((f) => (
+                <details key={f.q} className="py-5">
+                  <summary className="cursor-pointer text-lg font-semibold">{f.q}</summary>
+                  <p className="mt-3 text-muted-foreground">{f.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       <ShortsShowcase
         eyebrow="The social edit / 02"
         title="Made for your moments"
         blurb="Big nights. Small details. Good company."
         shorts={PARTY_SHORTS}
+        tapToPlay
       />
 
-      {/* What we host */}
-      <section className="py-20 px-6 border-b border-border">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-14">
-            <span className="font-mono text-accent text-xs tracking-[0.3em] block mb-3">WHAT WE HOST</span>
-            <h2 className="font-display text-5xl md:text-6xl uppercase">Every kind of <span className="text-accent italic">celebration</span></h2>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[
-              { icon: Cake, title: "Birthday", desc: "Candles, cake, and a room full of your people - we handle the rest." },
-              { icon: Briefcase, title: "Corporate", desc: "Team offsites, launches, and holiday parties with food, drinks, and AV ready." },
-              { icon: Sparkles, title: "Quinceañera", desc: "Dinner, dancing, and a grand entrance - choreographed down to the last detail." },
-              { icon: GraduationCap, title: "Graduation", desc: "Caps off, drinks up - celebrate the degree with the whole crew." },
-              { icon: Handshake, title: "Frat & Sorority", desc: "Formals, bid nights, and philanthropy events with room for the whole chapter." },
-              { icon: Beer, title: "Bachelor Party", desc: "Last ride before the ring - tables, stages, and late nights sorted." },
-            ].map((c) => {
-              const Icon = c.icon;
-              return (
-                <div key={c.title} className="group relative border border-border bg-surface/40 p-8 hover:border-accent transition-colors overflow-hidden">
-                  <div className="absolute -top-10 -right-10 size-32 rounded-full bg-accent/10 blur-2xl group-hover:bg-accent/20 transition-colors" />
-                  <div className="relative">
-                    <div className="size-14 grid place-items-center border border-accent/40 bg-accent/5 text-accent mb-6">
-                      <Icon className="size-6" />
-                    </div>
-                    <h3 className="font-display text-3xl uppercase mb-2">{c.title}</h3>
-                    <p className="text-muted-foreground text-pretty">{c.desc}</p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      <p className="px-6 pb-16 text-center text-muted-foreground">
+        Looking for shows and ticketed nights? <Link to="/events" className="text-accent underline underline-offset-4">See upcoming events</Link>
+      </p>
 
-      {/* Spaces + form */}
-      <section id="reserve" className="py-20 px-6">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-12">
-          {/* Spaces */}
-          <div className="flex flex-col gap-4">
-            <div className="mb-2">
-              <span className="font-mono text-accent text-xs tracking-[0.3em] block mb-2">CHOOSE YOUR SPACE</span>
-              <h2 className="font-display text-4xl md:text-5xl uppercase leading-none">Five ways to <span className="text-accent italic">celebrate</span></h2>
-            </div>
-            {spaces.map((s) => {
-              const Icon = s.icon;
-              return (
-                <article key={s.name} className="border border-border bg-surface/40 p-6 flex gap-5 hover:border-accent/60 hover:bg-surface transition-all">
-                  <div className="size-12 grid place-items-center border border-accent/30 bg-accent/5 text-accent shrink-0">
-                    <Icon className="size-5" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-3 flex-wrap">
-                      <h3 className="font-display text-2xl uppercase">{s.name}</h3>
-                      <span className="font-mono text-[10px] text-accent tracking-widest">{s.capacity}</span>
-                    </div>
-                    <p className="text-sm text-muted-foreground mt-1 text-pretty">{s.desc}</p>
-                    <div className="font-mono text-[11px] tracking-widest uppercase text-foreground mt-3">{s.price}</div>
-                  </div>
-                </article>
-              );
-            })}
-
-            <div className="mt-4 border border-border bg-surface/40 p-6 flex gap-4 items-center">
-              <MapPin className="size-5 text-accent shrink-0" />
-              <div className="text-sm text-muted-foreground">
-                <span className="text-foreground font-semibold">Mills Modern Social</span> · Tempe, AZ · Booking questions?{" "}
-                <a href="tel:+14805550100" className="text-accent hover:underline">(480) 555-0100</a>
-              </div>
-            </div>
-          </div>
-
-          {/* Form */}
-          <div className="relative border border-accent/30 bg-accent/5 p-8 md:p-10 overflow-hidden">
-            <div className="absolute -top-20 -right-20 size-64 rounded-full bg-accent/10 blur-3xl" />
-            <div className="relative">
-              <span className="font-mono text-accent text-xs tracking-[0.3em] block mb-2">RESERVATION REQUEST</span>
-              <h2 className="font-display text-3xl md:text-4xl uppercase mb-6">Tell us about your event</h2>
-              <form onSubmit={onSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Field label="Your name" name="name" required maxLength={100} />
-                <Field label="Email" name="email" type="email" required maxLength={255} />
-                <Field label="Phone" name="phone" type="tel" required maxLength={30} />
-                <Field label="Event date" name="date" type="date" required />
-                <Field label="Party size" name="size" type="number" min={1} max={500} required />
-                <div className="flex flex-col gap-2">
-                  <label className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground">Space</label>
-                  <select
-                    name="space"
-                    required
-                    defaultValue=""
-                    className="bg-background border border-border px-3 h-11 text-sm outline-none focus:border-accent"
-                  >
-                    <option value="" disabled>Choose a space</option>
-                    <option>Bar Lounge (up to 60)</option>
-                    <option>Main Dining Room (up to 100)</option>
-                    <option>Flex Room (up to 100)</option>
-                    <option>Main Dining + Flex (up to 250)</option>
-                    <option>Full Buyout (500+)</option>
-                    <option>Not sure yet</option>
-                  </select>
-                </div>
-                <div className="md:col-span-2 flex flex-col gap-2">
-                  <label className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground">Message (optional)</label>
-                  <textarea
-                    name="message"
-                    rows={4}
-                    maxLength={1000}
-                    placeholder="Tell us about the occasion, food & drink needs, timing, live music preferences…"
-                    className="bg-background border border-border px-3 py-2 text-sm outline-none focus:border-accent resize-none"
-                  />
-                </div>
-                <div className="md:col-span-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-2">
-                  <div className="space-y-1.5">
-                    <p className="font-mono text-[10px] text-muted-foreground tracking-widest flex items-center gap-2">
-                      <Calendar className="size-3" /> WE'LL REPLY WITHIN 24 HOURS
-                    </p>
-                    <p className="text-[11px] text-muted-foreground max-w-sm text-pretty">
-                      This request is not a booking. An executive will contact you for confirmation at the earliest.
-                    </p>
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="px-8 h-11 bg-accent text-primary-foreground font-bold uppercase tracking-widest text-sm hover:scale-105 transition-transform disabled:opacity-50 disabled:scale-100"
-                  >
-                    {submitting ? "Sending…" : "Send Request →"}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      </section>
-
+      <PhoneQuoteButton formRef={formRef} onClick={() => requestQuote()} />
       <SiteFooter />
     </div>
   );
 }
 
-function Field({
-  label,
-  name,
-  type = "text",
-  required,
-  min,
-  max,
-  maxLength,
-}: {
-  label: string;
-  name: string;
-  type?: string;
-  required?: boolean;
-  min?: number;
-  max?: number;
-  maxLength?: number;
-}) {
+/** Phones only: stays on screen above the bottom menu, and steps aside while the form is in view. */
+function PhoneQuoteButton({ formRef, onClick }: { formRef: React.RefObject<HTMLElement | null>; onClick: () => void }) {
+  const [formVisible, setFormVisible] = useState(false);
+  useEffect(() => {
+    if (!formRef.current) return;
+    const io = new IntersectionObserver(([e]) => setFormVisible(e.isIntersecting), { rootMargin: "0px 0px -30% 0px" });
+    io.observe(formRef.current);
+    return () => io.disconnect();
+  }, [formRef]);
+  if (formVisible) return null;
   return (
-    <div className="flex flex-col gap-2">
-      <label className="font-mono text-[10px] tracking-widest uppercase text-muted-foreground">
-        {label}
-      </label>
-      <input
-        name={name}
-        type={type}
-        required={required}
-        min={min}
-        max={max}
-        maxLength={maxLength}
-        className="bg-background border border-border px-3 h-11 text-sm outline-none focus:border-accent"
-      />
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      className="md:hidden fixed right-4 bottom-[calc(max(12px,env(safe-area-inset-bottom))+84px)] z-[65] h-12 bg-accent px-5 text-sm font-bold uppercase tracking-wider text-primary-foreground shadow-xl"
+    >
+      Request a quote
+    </button>
   );
 }

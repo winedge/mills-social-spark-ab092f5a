@@ -1,8 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { zodValidator, fallback } from "@tanstack/zod-adapter";
 import { z } from "zod";
 import { useMemo, useState, useEffect } from "react";
-import { Search, SlidersHorizontal, X, ChevronRight, Maximize2, Info } from "lucide-react";
+import { Beer, ChevronRight, CupSoda, Info, Martini, Maximize2, Search, SlidersHorizontal, TriangleAlert, Utensils, Wine, X } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { StorageImage } from "@/components/storage-image";
 import { SiteFooter } from "@/components/site-footer";
@@ -38,24 +37,27 @@ const calorieRanges = [
 type CalId = (typeof calorieRanges)[number]["id"];
 const calIds = calorieRanges.map((c) => c.id) as [CalId, ...CalId[]];
 
+// Only a filter someone has picked appears in the address, so the menu opens at plain /menu.
 const menuSchema = z.object({
-  catId: fallback(z.string(), "").default(""),
-  q: fallback(z.string(), "").default(""),
-  cal: fallback(z.enum(calIds), "all").default("all"),
+  catId: z.string().min(1).optional().catch(undefined),
+  q: z.string().min(1).optional().catch(undefined),
+  cal: z.enum(calIds).exclude(["all"]).optional().catch(undefined),
 });
 
+/** Shown even if the kitchen's menu entry forgets it; Jay asked for it on both BLTs until the kitchen confirms. */
+const nutWarning = (item: { name: string; tag?: string | null }) =>
+  /walnut|nuts/i.test(item.tag ?? "") ? item.tag! : /ray ray'?s blt/i.test(item.name) ? "Contains walnuts" : null;
+
+import { pageHead } from "@/lib/seo";
+
 export const Route = createFileRoute("/menu")({
-  validateSearch: zodValidator(menuSchema),
-  head: () => ({
-    meta: [
-      { title: "Menu - Mills Modern Social" },
-      { name: "description", content: "The full Mills Modern Social menu - starters, wings, burgers, shareables, craft cocktails and Arizona drafts in Tempe, AZ." },
-      { property: "og:title", content: "Menu - Mills Modern Social" },
-      { property: "og:description", content: "Elevated bar food, craft cocktails, and local Arizona drafts." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  validateSearch: (search) => menuSchema.parse(search),
+  head: () =>
+    pageHead(
+      "/menu",
+      "Food, Drinks & Happy Hour Menu | Mill's Modern Social Tempe",
+      "See our lunch, dinner, drink and happy hour menus: wings, tacos, sliders, flatbreads and cocktails in Tempe, AZ.",
+    ),
   component: MenuPage,
 });
 
@@ -105,13 +107,14 @@ function findNode(nodes: TreeNode[], id: string): TreeNode | null {
 }
 
 function MenuPage() {
-  const { catId, q, cal } = Route.useSearch();
+  const { catId = "", q = "", cal = "all" } = Route.useSearch();
   const navigate = Route.useNavigate();
   const [query, setQuery] = useState(q);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const { items: dbItems, loading: itemsLoading } = useMenuItems();
   const { items: cats, loading: catsLoading } = useMenuCategories();
+  const { items: specials } = useDailySpecialsState();
 
   const loading = itemsLoading || catsLoading;
 
@@ -193,12 +196,13 @@ function MenuPage() {
       const set = collectDescendantIds(n);
       let c = 0;
       for (const it of dbItems) if (it.category_id && set.has(it.category_id)) c++;
+      if (n.slug === "daily-specials") c += specials.length; // specials are kept in their own table
       m.set(n.id, c);
       n.children.forEach(walk);
     };
     tree.forEach(walk);
     return m;
-  }, [tree, dbItems]);
+  }, [tree, dbItems, specials.length]);
 
   const happyHourPriceMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -218,10 +222,10 @@ function MenuPage() {
   }
 
   function setCat(id: string) {
-    navigate({ search: (prev: z.infer<typeof menuSchema>) => ({ ...prev, catId: id }) });
+    navigate({ search: (prev: z.infer<typeof menuSchema>) => ({ ...prev, catId: id || undefined }) });
   }
   function setCal(id: CalId) {
-    navigate({ search: (prev: z.infer<typeof menuSchema>) => ({ ...prev, cal: id }) });
+    navigate({ search: (prev: z.infer<typeof menuSchema>) => ({ ...prev, cal: id === "all" ? undefined : id }) });
   }
   function toggleExpand(id: string) {
     setExpanded((prev) => {
@@ -328,16 +332,14 @@ function MenuPage() {
                 Happy Hour <span className="text-accent">Specials</span>
               </h2>
               <p className="font-mono text-[11px] md:text-xs tracking-[0.22em] uppercase text-muted-foreground mt-2">
-                Every day 3PM - 7PM
-                <span className="mx-2 text-accent">//</span>
-                Dine-in only
+                Every day 3PM to 7PM · Dine-in only
               </p>
             </div>
 
             {/* New item flag */}
             <div className="flex items-center gap-3 md:flex-col md:items-end md:gap-1 md:text-right">
               <span className="font-mono text-[10px] tracking-[0.3em] uppercase text-accent animate-pulse">
-                !!! New !!!
+                New
               </span>
               <span className="font-display uppercase text-lg md:text-xl leading-none">
                 Loaded Street Fries
@@ -358,11 +360,11 @@ function MenuPage() {
               onChange={(e) => {
                 setQuery(e.target.value);
                 navigate({
-                  search: (prev: z.infer<typeof menuSchema>) => ({ ...prev, q: e.target.value }),
+                  search: (prev: z.infer<typeof menuSchema>) => ({ ...prev, q: e.target.value || undefined }),
                   replace: true,
                 });
               }}
-              placeholder="Search menu…"
+              placeholder="Search the menu"
               className="bg-surface border border-border pl-9 pr-9 h-11 w-full text-sm outline-none focus:border-accent placeholder:text-muted-foreground"
             />
             {query && (
@@ -370,7 +372,7 @@ function MenuPage() {
                 onClick={() => {
                   setQuery("");
                   navigate({
-                    search: (prev: z.infer<typeof menuSchema>) => ({ ...prev, q: "" }),
+                    search: (prev: z.infer<typeof menuSchema>) => ({ ...prev, q: undefined }),
                     replace: true,
                   });
                 }}
@@ -478,30 +480,23 @@ function MenuPage() {
               {/* Header / search row */}
               <div className="grid grid-cols-12 border-b border-border">
                 <div className="col-span-3 border-r border-border p-3 bg-surface/40">
-                  <span className="block font-mono text-[10px] text-muted-foreground uppercase tracking-widest mb-1">
-                    System // Filter
-                  </span>
-                  <h2 className="font-display text-xl uppercase tracking-tight text-foreground">Menu Explorer</h2>
+                  <h2 className="font-display text-xl uppercase tracking-tight text-foreground leading-8">Filter</h2>
                 </div>
                 <div className="col-span-9 relative flex items-center px-4 bg-background/40">
-                  <span className="font-mono text-[10px] text-accent mr-3 shrink-0">SEARCH_QUERY &gt;</span>
+                  <Search className="size-4 mr-3 shrink-0 text-accent" aria-hidden="true" />
                   <input
                     value={query}
                     onChange={(e) => {
                       setQuery(e.target.value);
                       navigate({
-                        search: (prev: z.infer<typeof menuSchema>) => ({ ...prev, q: e.target.value }),
+                        search: (prev: z.infer<typeof menuSchema>) => ({ ...prev, q: e.target.value || undefined }),
                         replace: true,
                       });
                     }}
-                    placeholder="FIND AN ITEM..."
-                    className="bg-transparent border-none outline-none w-full text-sm uppercase tracking-wider text-foreground placeholder:text-muted-foreground/50 py-3"
+                    placeholder="Search the menu"
+                    aria-label="Search the menu"
+                    className="bg-transparent border-none outline-none w-full text-base text-foreground placeholder:text-muted-foreground py-3"
                   />
-                  <div className="flex gap-1 shrink-0 ml-3">
-                    <span className="w-1 h-1 bg-border" />
-                    <span className="w-1 h-1 bg-border" />
-                    <span className="w-1 h-1 bg-accent" />
-                  </div>
                 </div>
               </div>
 
@@ -525,11 +520,8 @@ function MenuPage() {
                           featured && !active ? "bg-accent/[0.06]" : ""
                         }`}
                       >
-                        <span className={`absolute top-2 right-2 font-mono text-[9px] ${active ? "text-accent" : "text-muted-foreground/70"}`}>
-                          [ {String(c.count).padStart(2, "0")} ]
-                        </span>
-                        <span className={`font-mono text-[10px] mb-1 ${featured || active ? "text-accent/70" : "text-muted-foreground/60"}`}>
-                          {featured ? "★ FEATURED" : `CAT_${String(idx + 1).padStart(2, "0")}`}
+                        <span className={`text-xs mb-1 ${featured || active ? "text-accent" : "text-muted-foreground"}`}>
+                          {c.count} {/daily special/i.test(c.name) ? (c.count === 1 ? "deal" : "deals") : c.count === 1 ? "item" : "items"}
                         </span>
                         <span
                           className={`font-display text-lg uppercase tracking-tight leading-[0.95] ${
@@ -573,7 +565,7 @@ function MenuPage() {
                 return (
                   <div className="border-b border-border px-4 py-3 bg-background/40 space-y-2">
                     <div className="flex items-center gap-3">
-                      <span className="font-mono text-[10px] text-accent shrink-0">{top!.name.toUpperCase()} &gt;</span>
+                      <span className="font-mono text-[10px] text-accent shrink-0">{top!.name}</span>
                       {renderSubs(subs)}
                       {catId !== top!.id && (
                         <button onClick={() => setCat(top!.id)} className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground hover:text-accent">
@@ -592,12 +584,7 @@ function MenuPage() {
               {/* Calorie range bar */}
               <div className="grid grid-cols-12">
                 <div className="col-span-3 border-r border-border px-4 py-2 flex items-center justify-between bg-background/40">
-                  <span className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest">CAL_ENERGY_RANGE</span>
-                  <span className="flex gap-[2px]">
-                    <span className="w-1 h-3 bg-accent/20" />
-                    <span className="w-1 h-3 bg-accent/40" />
-                    <span className="w-1 h-3 bg-accent/60" />
-                  </span>
+                  <span className="text-sm text-muted-foreground">Calories</span>
                 </div>
                 <div className="col-span-9 flex">
                   {calorieRanges.map((r, i) => {
@@ -652,7 +639,7 @@ function MenuPage() {
           </div>
         ) : grouped.length === 0 ? (
           <p className="text-center text-muted-foreground font-mono text-sm py-24">
-            NO ITEMS MATCH YOUR FILTER.
+            Nothing matches. Try another search or clear the filter.
           </p>
         ) : (
           <div className="space-y-16 md:space-y-20">
@@ -665,7 +652,7 @@ function MenuPage() {
                 {hh && grouped[gi - 1]?.hh !== hh && (
                   <div className="mb-8 flex items-center gap-4">
                     <span className="font-mono text-[10px] tracking-[0.3em] uppercase bg-accent text-primary-foreground px-3 py-1.5 whitespace-nowrap">
-                      ★ Happy Hour // {hh === "food" ? "Food" : "Drinks"}
+                      Happy Hour {hh === "food" ? "Food" : "Drinks"}
                     </span>
                     <span className="h-px flex-1 bg-accent/30" />
                   </div>
@@ -675,7 +662,7 @@ function MenuPage() {
                     {hh ? <span className="text-accent">{section}</span> : section}
                   </h2>
                   <span className="font-mono text-xs text-muted-foreground tracking-widest">
-                    {String(list.length).padStart(2, "0")} ITEMS
+                    {list.length} {list.length === 1 ? "item" : "items"}
                   </span>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 lg:gap-x-12 gap-y-6 md:gap-y-8">
@@ -691,6 +678,7 @@ function MenuPage() {
                               <button className="size-20 md:size-24 bg-surface border border-border overflow-hidden relative group/img cursor-zoom-in">
                                 <StorageImage
                                   src={i.image_url}
+                                  imageWidth={240}
                                   alt={i.name}
                                   loading="lazy"
                                   className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover/img:scale-110"
@@ -706,11 +694,7 @@ function MenuPage() {
                                 <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover/img:opacity-100 transition-opacity">
                                   <Maximize2 className="size-5 text-white" />
                                 </div>
-                                <div className="fallback-icon hidden absolute inset-0 flex items-center justify-center bg-accent/[0.03]">
-                                  <span className="font-display text-2xl text-accent/20 uppercase">
-                                    {i.name.slice(0, 1)}
-                                  </span>
-                                </div>
+                                <div className="fallback-icon hidden absolute inset-0"><NoPhoto slug={slugById.get(i.category_id ?? "")} /></div>
                               </button>
                             </DialogTrigger>
                             <DialogContent className="max-w-[95vw] md:max-w-3xl p-0 border-none bg-transparent shadow-none [&>button]:text-white [&>button]:bg-black/40 [&>button]:rounded-full [&>button]:size-10 [&>button]:hover:bg-black/60">
@@ -730,10 +714,8 @@ function MenuPage() {
                             </DialogContent>
                           </Dialog>
                         ) : (
-                          <div className="size-20 md:size-24 bg-surface border border-border overflow-hidden relative flex items-center justify-center bg-accent/[0.03]">
-                            <span className="font-display text-2xl text-accent/20 uppercase">
-                              {i.name.slice(0, 1)}
-                            </span>
+                          <div className="size-20 md:size-24 border border-border overflow-hidden">
+                            <NoPhoto slug={slugById.get(i.category_id ?? "")} />
                           </div>
                         )}
                       </div>
@@ -743,7 +725,7 @@ function MenuPage() {
                             <h3 className="font-display text-lg md:text-xl uppercase tracking-wide group-hover:text-accent transition-colors">
                               {i.name}
                             </h3>
-                            {i.tag && (
+                            {i.tag && !nutWarning(i) && (
                               <TooltipProvider>
                                 <Tooltip>
                                   <TooltipTrigger asChild>
@@ -761,6 +743,11 @@ function MenuPage() {
                           <p className="text-[13px] leading-relaxed text-muted-foreground line-clamp-2 md:line-clamp-none text-pretty">
                             {i.description}
                           </p>
+                          {nutWarning(i) && (
+                            <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-amber-300">
+                              <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" /> {nutWarning(i)}
+                            </p>
+                          )}
                         </div>
                         <div className="mt-2 flex items-center justify-between">
                           <div className="font-mono text-accent text-lg">{i.price}</div>
@@ -782,6 +769,21 @@ function MenuPage() {
       )}
 
       <SiteFooter />
+    </div>
+  );
+}
+
+/** One matching tile for every item that has no photo yet. */
+function NoPhoto({ slug = "" }: { slug?: string }) {
+  const Icon = /wine|champagne/.test(slug) ? Wine
+    : /cocktail/.test(slug) ? Martini
+    : /seltzer|non-alcoholic/.test(slug) ? CupSoda
+    : /beer|bottle|draft/.test(slug) ? Beer
+    : /drink/.test(slug) ? Martini
+    : Utensils;
+  return (
+    <div className="grid size-full place-items-center bg-gradient-to-br from-accent/20 to-surface">
+      <Icon className="size-8 text-accent" strokeWidth={1.5} aria-hidden="true" />
     </div>
   );
 }
@@ -810,14 +812,14 @@ function DailySpecialsStrip() {
         <div className="flex flex-wrap items-end justify-between gap-3 mb-8 pb-4 border-b border-accent/30">
           <div>
             <span className="font-mono text-[10px] tracking-[0.3em] uppercase text-accent block mb-2">
-              ★ Featured // Week Long
+              Monday to Thursday
             </span>
             <h2 className="font-display text-4xl md:text-5xl uppercase leading-[0.9]">
               Daily <span className="text-accent">Specials</span>
             </h2>
           </div>
           <span className="font-mono text-[10px] tracking-widest text-muted-foreground">
-            {String(specials.length).padStart(2, "0")} DEALS
+            {specials.length} deals
           </span>
         </div>
 

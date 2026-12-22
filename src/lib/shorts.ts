@@ -9,17 +9,17 @@ export const CHANNEL_SHORTS_URL = "https://www.youtube.com/@MillsModernSocialTem
 
 /** Live music, game day, themed nights and events: the Events page. */
 export const EVENT_SHORTS: Short[] = [
-  { id: "Axd9TMgpBVE", title: "Seka Aleksić @ Mills Modern Social Tempe" },
-  { id: "WYBeLkhgbUo", title: "Sasa Matic @ Mills Modern Social Tempe" },
-  { id: "Nqkx4ksmnhc", title: "Steelers Nation took over Mills Modern Social tonight!" },
-  { id: "KcfLXTwfhrw", title: "Bollywood Night @ Mills Modern Social Tempe" },
-  { id: "AUQkROEJvyI", title: "Halloween Night @ Mills Modern Social Tempe" },
-  { id: "y7O49_ldx0I", title: "APA Mills Modern Social Tempe", orientation: "landscape" },
+  { id: "Axd9TMgpBVE", title: "Seka Aleksić @ Mill's Modern Social Tempe" },
+  { id: "WYBeLkhgbUo", title: "Sasa Matic @ Mill's Modern Social Tempe" },
+  { id: "Nqkx4ksmnhc", title: "Steelers Nation took over Mill's Modern Social tonight!" },
+  { id: "KcfLXTwfhrw", title: "Bollywood Night @ Mill's Modern Social Tempe" },
+  { id: "AUQkROEJvyI", title: "Halloween Night @ Mill's Modern Social Tempe" },
+  { id: "y7O49_ldx0I", title: "APA Mill's Modern Social Tempe", orientation: "landscape" },
 ];
 
 /** Parties, weekly nights and celebrations: the Party page. */
 export const PARTY_SHORTS: Short[] = [
   { id: "EO_6WgLdlPQ", title: "Thursday Nights @MillsModernSocial" },
-  { id: "I2qoQxSvdmQ", title: "Cinco de Mayo @ Mills Modern Social Tempe" },
-  { id: "nDGTFuzEePU", title: "WOLFX x CLUB MODERN @ Mills Modern Social" },
+  { id: "I2qoQxSvdmQ", title: "Cinco de Mayo @ Mill's Modern Social Tempe" },
+  { id: "nDGTFuzEePU", title: "WOLFX x CLUB MODERN @ Mill's Modern Social" },
 ];

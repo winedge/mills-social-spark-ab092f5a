@@ -1,4 +1,5 @@
-import { ArrowUpRight } from "lucide-react";
+import { useState } from "react";
+import { ArrowUpRight, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CHANNEL_SHORTS_URL, type Short } from "@/lib/shorts";
 
@@ -9,12 +10,15 @@ export function ShortsShowcase({
   blurb,
   shorts,
   embedded = false,
+  tapToPlay = false,
 }: {
   eyebrow: string;
   title: string;
   blurb: string;
   shorts: Short[];
   embedded?: boolean;
+  /** Show a still picture and load the video only when someone taps it. */
+  tapToPlay?: boolean;
 }) {
   return (
     <section className="py-16 md:py-24 border-t border-border" aria-label={title}>
@@ -42,14 +46,7 @@ export function ShortsShowcase({
                   s.orientation === "landscape" ? "aspect-video" : "aspect-[9/16]"
                 }`}
               >
-                <iframe
-                  src={`https://www.youtube-nocookie.com/embed/${s.id}?autoplay=1&mute=1&loop=1&playlist=${s.id}&playsinline=1&rel=0&modestbranding=1`}
-                  title={s.title}
-                  loading="lazy"
-                  allow="autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                  className="absolute inset-0 size-full"
-                />
+                <ShortPlayer short={s} tapToPlay={tapToPlay} />
               </div>
               <figcaption className="mt-3 font-mono text-[11px] uppercase tracking-widest text-muted-foreground line-clamp-2">
                 {s.title}
@@ -67,5 +64,43 @@ export function ShortsShowcase({
         </div>
       </div>
     </section>
+  );
+}
+
+function ShortPlayer({ short: s, tapToPlay }: { short: Short; tapToPlay: boolean }) {
+  const [playing, setPlaying] = useState(!tapToPlay);
+  if (!playing) {
+    return (
+      <button type="button" onClick={() => setPlaying(true)} aria-label={`Play video: ${s.title}`} className="group/play absolute inset-0 size-full">
+        <img
+          src={`https://i.ytimg.com/vi/${s.id}/${s.orientation === "landscape" ? "hqdefault" : "oardefault"}.jpg`}
+          alt=""
+          loading="lazy"
+          onError={(e) => {
+            // Some videos have no tall cover picture.
+            const fallback = `https://i.ytimg.com/vi/${s.id}/hqdefault.jpg`;
+            if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
+          }}
+          className="absolute inset-0 size-full object-cover"
+        />
+        <span className="absolute inset-0 grid place-items-center bg-black/25 transition-colors group-hover/play:bg-black/10">
+          <span className="grid size-14 place-items-center rounded-full bg-accent text-primary-foreground">
+            <Play className="size-6 translate-x-0.5 fill-current" />
+          </span>
+        </span>
+      </button>
+    );
+  }
+  // After a tap the video plays with sound; videos that start by themselves must be muted.
+  const mode = tapToPlay ? "autoplay=1" : `autoplay=1&mute=1&loop=1&playlist=${s.id}`;
+  return (
+    <iframe
+      src={`https://www.youtube-nocookie.com/embed/${s.id}?${mode}&playsinline=1&rel=0&modestbranding=1`}
+      title={s.title}
+      loading="lazy"
+      allow="autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+      allowFullScreen
+      className="absolute inset-0 size-full"
+    />
   );
 }

@@ -16,7 +16,7 @@ function toText(value: unknown): string | null {
   return String(value);
 }
 
-export function useStorageUrl(input: unknown) {
+export function useStorageUrl(input: unknown, imageWidth?: number) {
   const src = toText(input);
   const [url, setUrl] = useState<string | null>(src && src.startsWith(PROTOCOL) ? null : src ?? null);
 
@@ -57,7 +57,14 @@ export function useStorageUrl(input: unknown) {
 
     supabase.storage
       .from(bucket)
-      .createSignedUrl(path, 60 * 60 * 24)
+      .createSignedUrl(
+        path,
+        60 * 60 * 24,
+        // Uploads are often 2 MB+; storage returns a small WebP copy instead.
+        imageWidth && /\.(png|jpe?g|webp)$/i.test(path)
+          ? { transform: { width: imageWidth, quality: 75, resize: "contain" } }
+          : undefined,
+      )
       .then(({ data }) => {
         if (!cancelled) setUrl(data?.signedUrl ?? raw);
       })
@@ -68,15 +75,19 @@ export function useStorageUrl(input: unknown) {
     return () => {
       cancelled = true;
     };
-  }, [src]);
+  }, [src, imageWidth]);
 
   return url;
 }
 
-type Props = React.ImgHTMLAttributes<HTMLImageElement> & { src?: unknown };
+type Props = React.ImgHTMLAttributes<HTMLImageElement> & {
+  src?: unknown;
+  /** Width in pixels to request for uploaded images. */
+  imageWidth?: number;
+};
 
-export function StorageImage({ src, ...rest }: Props) {
-  const resolved = useStorageUrl(src);
+export function StorageImage({ src, imageWidth = 800, ...rest }: Props) {
+  const resolved = useStorageUrl(src, imageWidth);
   if (!resolved) return null;
   return <img {...rest} src={resolved} />;
 }

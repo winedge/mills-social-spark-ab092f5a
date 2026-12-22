@@ -15,6 +15,8 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { MobileBottomNav } from "../components/mobile-bottom-nav";
 import { RoutePreloader } from "../components/route-preloader";
 import { ReservationModal } from "../components/reservation-modal";
+import { CookieConsent } from "../components/cookie-consent";
+import { businessSchema } from "../lib/seo";
 import { AnalyticsTracker } from "../components/analytics-tracker";
 import { WifiPrompt } from "../components/wifi-prompt";
 import { ScrollReveals } from "../components/scroll-reveals";
@@ -87,15 +89,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Mill's Modern Social | Tempe" },
-      { name: "description", content: "Mills Social Hub is a modern, user-friendly website for a sports bar in Tempe, Arizona." },
-      { name: "author", content: "Mills Modern Social" },
-      { property: "og:title", content: "Mill's Modern Social | Tempe" },
-      { property: "og:description", content: "Mills Social Hub is a modern, user-friendly website for a sports bar in Tempe, Arizona." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Mill's Modern Social | Tempe" },
-      { name: "twitter:description", content: "Mills Social Hub is a modern, user-friendly website for a sports bar in Tempe, Arizona." },
+      { title: "Mill's Modern Social | Tempe, AZ" },
+      { name: "description", content: "Sports bar, pool hall and private event spaces at Mill & Broadway in Tempe, AZ." },
+      { name: "author", content: "Mill's Modern Social" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -111,6 +107,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           ]
         : []),
     ],
+    scripts: isGuestWifiPage
+      ? []
+      : [{ type: "application/ld+json", children: JSON.stringify(businessSchema()) }],
     };
   },
   shellComponent: RootShell,
@@ -145,6 +144,7 @@ function RootComponent() {
       <RoutePreloader />
       <ReservationModal />
       <AnalyticsTracker />
+      <CookieConsent />
       <WifiPrompt />
     </QueryClientProvider>
 

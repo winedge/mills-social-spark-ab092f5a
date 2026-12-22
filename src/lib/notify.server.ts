@@ -1,9 +1,9 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { sendRoutedEmail } from "./mail.server";
+import { sendGuestConfirmation, sendRoutedEmail } from "./mail.server";
 import {
   formatReservationMessage,
   formatSpaceMessage,
-  formatTableConfirmation,
+  formatTableReceived,
   formatSpaceConfirmation,
   type SpaceBooking,
   type TableBooking,
@@ -12,12 +12,16 @@ import {
 const digits = (v: string) => (v ?? "").replace(/[^\d]/g, "");
 
 async function getAdminNumber(): Promise<string> {
-  const { data } = await supabaseAdmin
-    .from("site_settings")
-    .select("whatsapp_number")
-    .eq("id", 1)
-    .maybeSingle();
-  return digits(data?.whatsapp_number ?? "");
+  try {
+    const { data } = await supabaseAdmin
+      .from("site_settings")
+      .select("whatsapp_number")
+      .eq("id", 1)
+      .maybeSingle();
+    return digits(data?.whatsapp_number ?? "");
+  } catch {
+    return ""; // no service role key: skip WhatsApp, still send the emails
+  }
 }
 
 /**
@@ -91,7 +95,24 @@ export async function notifyTable(r: TableBooking): Promise<NotifyResult> {
   const adminNumber = await getAdminNumber();
   const [adminSent, customerSent] = await Promise.all([
     adminNumber ? sendWhatsApp(adminNumber, formatReservationMessage(r), true) : Promise.resolve(false),
-    sendWhatsApp(r.phone, formatTableConfirmation(r)),
+    sendWhatsApp(r.phone, formatTableReceived(r)),
+    sendRoutedEmail(
+      "table",
+      `🍽️ New Table Request: ${r.name}`,
+      [
+        "New table request received.",
+        "",
+        `Name: ${r.name}`,
+        `Email: ${r.email}`,
+        `Phone: ${r.phone}`,
+        `Date: ${r.date}`,
+        `Time: ${r.time}`,
+        `Guests: ${r.party_size}`,
+        r.special_requests ? `Special requests: ${r.special_requests}` : "",
+      ].filter(Boolean).join("\n"),
+      { replyTo: r.email },
+    ),
+    sendGuestConfirmation("table", r.email, { date: r.date, time: r.time, guests: r.party_size }),
   ]);
   return { adminSent, customerSent };
 }
@@ -118,6 +139,8 @@ export async function notifySpace(r: SpaceBooking): Promise<NotifyResult> {
     ]
       .filter(Boolean)
       .join("\n"),
+    { replyTo: r.email },
   );
+  await sendGuestConfirmation("party", r.email, { date: r.event_date, guests: r.party_size });
   return { adminSent, customerSent };
 }

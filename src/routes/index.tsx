@@ -1,53 +1,47 @@
 import React from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { StorageImage, useStorageUrl } from "@/components/storage-image";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { heroVideoSource, selectHeroVideo, type HeroVideos } from "@/lib/hero-video";
 
-import heroBar from "@/assets/hero-bar.jpg.asset.json";
-import heroVideo from "@/assets/hero-loop.mp4.asset.json";
-import marqueeImagesAsset from "@/assets/marquee-images.png.asset.json";
-
-/** Locally bundled so it resolves on any deployment target. */
-const DEFAULT_HERO_VIDEO = heroVideo.url;
+import { VenuePhoto } from "@/components/venue-photo";
 
 /** Recent photoshoot images for the homepage marquee slider. */
 const DEFAULT_MARQUEE_IMAGES = [
-  "/slider/all-american-burger.jpg",
-  "/slider/all-food-together.jpg",
-  "/slider/bbq-chicken-salad.jpg",
+  "/slider/all-american-burger.webp",
+  "/slider/all-food-together.webp",
+  "/slider/bbq-chicken-salad.webp",
   "/slider/venue-cabana-lounge.webp",
-  "/slider/buffalo-chicken-flatbread.jpg",
-  "/slider/cheesecake.jpg",
-  "/slider/cobb-salad.jpg",
-  "/slider/fountain-drink.jpg",
-  "/slider/green-chile-burger.jpg",
-  "/slider/grilled-chicken-caesar-salad.jpg",
+  "/slider/buffalo-chicken-flatbread.webp",
+  "/slider/cheesecake.webp",
+  "/slider/cobb-salad.webp",
+  "/slider/fountain-drink.webp",
+  "/slider/green-chile-burger.webp",
+  "/slider/grilled-chicken-caesar-salad.webp",
   "/slider/venue-circular-lounge.webp",
-  "/slider/grilled-wings-8pc.jpg",
-  "/slider/hh-buffalo-chicken-sliders.jpg",
-  "/slider/hh-chicken-tenders.jpg",
-  "/slider/hh-fries.jpg",
-  "/slider/hh-house-salad.jpg",
-  "/slider/hh-hummus.jpg",
+  "/slider/grilled-wings-8pc.webp",
+  "/slider/hh-buffalo-chicken-sliders.webp",
+  "/slider/hh-chicken-tenders.webp",
+  "/slider/hh-fries.webp",
+  "/slider/hh-house-salad.webp",
+  "/slider/hh-hummus.webp",
   "/slider/venue-dining-hall.webp",
-  "/slider/hh-merica-sliders.jpg",
-  "/slider/hh-moderita.jpg",
-  "/slider/hh-old-fashioned.jpg",
-  "/slider/hh-onion-rings.jpg",
-  "/slider/hh-pretzel.jpg",
-  "/slider/hh-watermelon-moderita.jpg",
+  "/slider/hh-merica-sliders.webp",
+  "/slider/hh-moderita.webp",
+  "/slider/hh-old-fashioned.webp",
+  "/slider/hh-onion-rings.webp",
+  "/slider/hh-pretzel.webp",
+  "/slider/hh-watermelon-moderita.webp",
   "/slider/venue-tv-lounge.webp",
-  "/slider/hh-wings.jpg",
-  "/slider/iced-tea.jpg",
-  "/slider/philly-cheesesteak-sandwich.jpg",
-  "/slider/pink-lemonade.jpg",
-  "/slider/poke-nachos.jpg",
-  "/slider/smore-brownies.jpg",
+  "/slider/hh-wings.webp",
+  "/slider/iced-tea.webp",
+  "/slider/philly-cheesesteak-sandwich.webp",
+  "/slider/pink-lemonade.webp",
+  "/slider/poke-nachos.webp",
+  "/slider/smore-brownies.webp",
   "/slider/venue-bar-seating.webp",
-  "/slider/spanish-protein-bowl.jpg",
-  "/slider/truffle-fries.jpg",
-  "/slider/wild-hog-flatbread.jpg"
+  "/slider/spanish-protein-bowl.webp",
+  "/slider/truffle-fries.webp",
+  "/slider/wild-hog-flatbread.webp"
 ];
 import menuBurger from "@/assets/menu-burger.jpg.asset.json";
 import menuCocktail from "@/assets/menu-cocktail.jpg.asset.json";
@@ -66,100 +60,42 @@ import pulseBrunch from "@/assets/pulse-brunch.jpg.asset.json";
 import { SiteHeader } from "@/components/site-header";
 import { supabase } from "@/integrations/supabase/client";
 import { openReservation } from "@/components/reservation-modal";
+import { BUSINESS, HOURS_LIST, isOpenAt } from "@/lib/business-info";
 import { SiteFooter } from "@/components/site-footer";
-import { UfcSection, ufcQueryOptions } from "@/components/ufc-section";
-import { NflSection, nflQueryOptions } from "@/components/nfl-section";
-import WarpText from "@/components/ui/warp-text";
+import { LazySection } from "@/components/lazy-section";
 
+const NflSection = React.lazy(() => import("@/components/nfl-section").then((m) => ({ default: m.NflSection })));
+const UfcSection = React.lazy(() => import("@/components/ufc-section").then((m) => ({ default: m.UfcSection })));
+
+
+import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "Mill's Modern Social - Sports Bar & Kitchen in Tempe, AZ" },
-      {
-        name: "description",
-        content:
-          "Mills Social Hub is a modern, user-friendly website for a sports bar in Tempe, Arizona.",
-      },
-      { property: "og:title", content: "Mill's Modern Social - Sports Bar & Kitchen in Tempe, AZ" },
-      {
-        property: "og:description",
-        content: "Mills Social Hub is a modern, user-friendly website for a sports bar in Tempe, Arizona.",
-      },
-
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
-  loader: ({ context }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(ufcQueryOptions),
-      context.queryClient.ensureQueryData(nflQueryOptions),
-    ]),
+  head: () =>
+    pageHead(
+      "/",
+      "Sports Bar & Pool Hall in Tempe, AZ | Mill's Modern Social",
+      "Watch the game, play pool and eat well at Mill & Broadway in Tempe. Full kitchen, full bar and private event spaces. Book a table today.",
+    ),
   component: Home,
 });
 
 const fallbackSpecials = [
-  {
-    img: menuBurger,
-    day: "MONDAY",
-    badge: "1/2 OFF",
-    title: "Burger Night",
-    desc: "Every Mill Burger and Tempe Smash - half price all night.",
-    price: "from $8",
-  },
-  {
-    img: menuWings,
-    day: "TUESDAY",
-    badge: "$1 EACH",
-    title: "Wing It",
-    desc: "Dollar wings, any flavor, with any pitcher of draft beer.",
-    price: "$1 / wing",
-  },
-  {
-    img: menuCocktail,
-    day: "WEDNESDAY",
-    badge: "2 FOR 1",
-    title: "Craft Cocktail Night",
-    desc: "Two-for-one on every house cocktail from 6PM to close.",
-    price: "from $7",
-  },
+  { img: "/slider/hh-moderita.webp", day: "MONDAY", badge: "$7", title: "Margarita Mondays", desc: "$7 house margaritas, open to close.", price: "$7" },
+  { img: "/slider/all-food-together.webp", day: "TUESDAY", badge: "FROM $3", title: "Taco Tuesdays", desc: "Tacos from $3, $5 Dos Equis and $7 house margaritas.", price: "from $3" },
+  { img: "/venue/tv-lounge-800.webp", day: "WEDNESDAY", badge: "50% OFF", title: "Wine Wednesday", desc: "Half off all bottles of wine.", price: "50% off" },
+  { img: "/venue/bar-lounge-800.webp", day: "THURSDAY", badge: "6PM TO CLOSE", title: "Thirsty Thursday", desc: "Drink specials from 6PM to close.", price: "" },
 ];
 
 const fallbackSchedule = [
-  { days: "MON to WED", title: "HAPPY HOUR", copy: "4PM to 7PM. $2 off all drafts & signature cocktails.", accent: false, img: pulseHappyHour },
-  { days: "THURSDAY", title: "TRIVIA NIGHT", copy: "8PM start. Win a $50 bar tab. Hosted by DJ Mac.", accent: true, img: pulseTrivia },
-  { days: "FRIDAY", title: "LIVE SESSIONS", copy: "Local artists 9PM to late. High-energy acoustic sets.", accent: false, img: pulseLiveMusic },
-  { days: "SAT to SUN", title: "GAME DAY BRUNCH", copy: "Open early for kickoff. Bottomless mimosas & sliders.", accent: true, img: pulseBrunch },
+  { days: "EVERY DAY", title: "HAPPY HOUR", copy: "3PM to 7PM, dine-in only. $6, $9 and $12 food and drinks.", accent: false, img: pulseHappyHour.url },
 ];
-
-
 
 function OpenStatus() {
   const [open, setOpen] = React.useState<boolean | null>(null);
 
   React.useEffect(() => {
-    const now = new Date();
-    const day = now.getDay();
-    const currentMinutes = now.getHours() * 60 + now.getMinutes();
-
-    const ranges: Record<number, [number, number] | null> = {
-      0: [11 * 60, 22 * 60], // Sunday 11am-10pm
-      1: [15 * 60, 22 * 60], // Monday 3pm-10pm
-      2: [11 * 60, 22 * 60], // Tuesday
-      3: [11 * 60, 22 * 60], // Wednesday
-      4: [11 * 60, 26 * 60], // Thursday 11am-2am (next day)
-      5: [11 * 60, 26 * 60], // Friday
-      6: [11 * 60, 26 * 60], // Saturday
-    };
-
-    const range = ranges[day];
-    let isOpen = false;
-    if (range) {
-      const [start, end] = range;
-      isOpen = currentMinutes >= start && currentMinutes < end;
-    }
-    setOpen(isOpen);
+    setOpen(isOpenAt(new Date()));
   }, []);
 
   if (open === null) {
@@ -179,18 +115,33 @@ function OpenStatus() {
   );
 }
 
+/**
+ * The video to play. Null until the page itself has loaded, so the still picture
+ * shows first and the video never slows it down. Skipped for visitors who ask for
+ * less data or less motion.
+ */
 function useHeroVideo() {
-  const mobile = useIsMobile();
-  const [videos, setVideos] = React.useState<HeroVideos>({});
+  const [picked, setPicked] = React.useState<string | null>(null);
   React.useEffect(() => {
     let cancelled = false;
-    (async () => {
-      const { data } = await supabase.from("site_media").select("hero_video_url, mobile_hero_video_url").eq("id", 1).maybeSingle();
-      if (!cancelled && data) setVideos(data);
-    })();
-    return () => { cancelled = true; };
+    const saveData = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (saveData || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const mobile = window.matchMedia("(max-width: 767px)").matches;
+    const pick = (videos: HeroVideos) => {
+      if (!cancelled) setPicked(heroVideoSource(selectHeroVideo(videos, mobile, mobile ? "/hero/hero-mobile.mp4" : "/hero/hero-desktop.mp4")));
+    };
+    const start = () => {
+      supabase.from("site_media").select("hero_video_url, mobile_hero_video_url").eq("id", 1).maybeSingle()
+        .then(({ data }) => pick(data ?? {}), () => pick({}));
+    };
+    if (document.readyState === "complete") start();
+    else window.addEventListener("load", start, { once: true });
+    return () => {
+      cancelled = true;
+      window.removeEventListener("load", start);
+    };
   }, []);
-  return useStorageUrl(heroVideoSource(selectHeroVideo(videos, mobile, DEFAULT_HERO_VIDEO))) ?? DEFAULT_HERO_VIDEO;
+  return useStorageUrl(picked);
 }
 
 function useMarqueeImages() {
@@ -306,6 +257,12 @@ function SpecialsSlider({ specials }: { specials: Special[] }) {
   );
 }
 
+/** "/slider/hh-old-fashioned.webp" becomes "old fashioned". */
+function slideAlt(url: string) {
+  const name = /^\/slider\/(?:hh-)?([a-z0-9-]+)\.webp$/.exec(url)?.[1];
+  return name ? name.replace(/-/g, " ") : "At Mill's Modern Social";
+}
+
 function MarqueeImagesSlider({ images }: { images: string[] }) {
   const trackRef = React.useRef<HTMLDivElement>(null);
   const pausedRef = React.useRef(false);
@@ -357,12 +314,9 @@ function MarqueeImagesSlider({ images }: { images: string[] }) {
         className="flex overflow-x-auto snap-x snap-mandatory whitespace-nowrap [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
       >
         {images.map((url, i) => (
-          <div key={i} data-slide className="flex shrink-0 items-center snap-start">
-            <img
-              src={url}
-              alt="Mill's Social Atmosphere"
-              className="h-[180px] md:h-[240px] lg:h-[300px] w-auto object-cover"
-            />
+          // A fixed shape lets the browser leave off-screen photos until they are scrolled to.
+          <div key={i} data-slide className="aspect-[4/3] h-[180px] md:h-[240px] lg:h-[300px] shrink-0 snap-start bg-surface">
+            <StorageImage src={url} alt={slideAlt(url)} loading="lazy" decoding="async" className="size-full object-cover" />
           </div>
         ))}
       </div>
@@ -389,10 +343,7 @@ function MarqueeImagesSlider({ images }: { images: string[] }) {
   );
 }
 
-function Home() {
-  const heroSrc = useHeroVideo();
-  const marqueeImages = useMarqueeImages();
-  const sliderImages = marqueeImages.length > 0 ? marqueeImages : DEFAULT_MARQUEE_IMAGES;
+function DailySpecials() {
   const { items: dbSpecials, loading: specialsLoading } = useDailySpecialsState();
   const specialImgs = [menuBurger.url, menuWings.url, menuCocktail.url];
   const dailySpecials = dbSpecials.length
@@ -405,7 +356,11 @@ function Home() {
         price: s.price,
       }))
     : fallbackSpecials;
+  if (specialsLoading) return <DailySpecialsSkeleton />;
+  return <SpecialsSlider specials={dailySpecials} />;
+}
 
+function WeeklyPulse() {
   const { items: dbPulse, loading: pulseLoading } = useWeeklyPulseState();
   const pulseImgs = [pulseHappyHour.url, pulseTrivia.url, pulseLiveMusic.url, pulseBrunch.url];
   const schedule = dbPulse.length
@@ -417,6 +372,43 @@ function Home() {
         img: (s.image_url ? s.image_url : pulseImgs[i % pulseImgs.length]) as any,
       }))
     : fallbackSchedule;
+  if (pulseLoading) return <WeeklyPulseSkeleton />;
+  return (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-px bg-border border border-border">
+        {schedule.map((s) => (
+          <div key={s.title} className="bg-background flex flex-col group overflow-hidden">
+            <div className="overflow-hidden bg-surface relative">
+              <StorageImage
+                src={s.img}
+                alt={s.title}
+                loading="lazy"
+                width={800}
+                height={600}
+                className="block w-full h-auto transition-transform duration-700 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-background/70 via-transparent to-transparent" />
+              <span
+                className={`absolute top-4 left-4 font-mono text-[10px] tracking-widest px-2 py-1 ${
+                  s.accent ? "bg-accent text-primary-foreground" : "bg-background/80 text-foreground"
+                }`}
+              >
+                {s.days}
+              </span>
+            </div>
+            <div className="p-6 flex-1">
+              <h5 className="font-display text-2xl uppercase mb-2">{s.title}</h5>
+              <p className="text-sm text-muted-foreground">{s.copy}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+  );
+}
+
+function Home() {
+  const heroSrc = useHeroVideo();
+  const marqueeImages = useMarqueeImages();
+  const sliderImages = marqueeImages.length > 0 ? marqueeImages : DEFAULT_MARQUEE_IMAGES;
 
   return (
     <div className="bg-background text-foreground font-body">
@@ -424,34 +416,35 @@ function Home() {
 
       {/* Hero */}
       <section className="relative h-[80vh] min-h-[620px] flex items-center justify-center overflow-hidden pt-32 pb-20 md:pt-44 md:pb-24">
-        <video
-          src={heroSrc}
-          key={heroSrc}
-          poster={heroBar.url}
-          autoPlay
-          loop
-          muted
-          playsInline
-          preload="auto"
-          aria-hidden
-          className="absolute inset-0 w-full h-full object-cover opacity-70"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-background/50" />
-        <h1
-          aria-hidden
-          className="font-display text-[12vw] leading-[0.8] uppercase tracking-tighter opacity-[0.05] absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none select-none whitespace-nowrap"
-        >
-          MILLS
-        </h1>
-        <div className="relative z-10 text-center px-6 animate-slide-up max-w-5xl">
+        <picture>
+          <source media="(max-width: 767px)" srcSet="/hero/hero-mobile.webp" />
+          <img src="/hero/hero-desktop.webp" alt="" fetchPriority="high" className="absolute inset-0 w-full h-full object-cover" />
+        </picture>
+        {heroSrc && (
+          <video
+            src={heroSrc}
+            key={heroSrc}
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="auto"
+            aria-hidden
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+        )}
+        {/* Bright picture, with shade only behind the words and at the edges */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_55%,rgba(0,0,0,0.62),transparent_75%)]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-black/40" />
+        <div className="relative z-10 text-center px-6 animate-slide-up max-w-5xl [text-shadow:0_2px_16px_rgba(0,0,0,0.7)]">
           <span className="block font-mono text-accent text-xs md:text-sm mb-3 tracking-[0.3em]">
             TEMPE, AZ · MODERN SPORTS SOCIAL
           </span>
-          <h2 className="font-body font-extrabold text-4xl md:text-5xl lg:text-6xl uppercase leading-[1.15] tracking-normal mb-4 text-balance">
-            Where Tempe comes to watch, eat & celebrate
-          </h2>
-          <p className="text-muted-foreground max-w-lg mx-auto mb-6 text-base md:text-lg text-pretty">
-            Ice-cold drinks. Scratch-made food. Every big game on the biggest screens.
+          <h1 className="font-body font-extrabold text-4xl md:text-5xl lg:text-6xl uppercase leading-[1.15] tracking-normal mb-4 text-balance">
+            Sports Bar, Pool and Private Events in Tempe, AZ
+          </h1>
+          <p className="text-foreground/90 max-w-lg mx-auto mb-6 text-base md:text-lg text-pretty">
+            Where Tempe comes to watch, eat and celebrate, with every big game on the biggest screens.
           </p>
           <div className="flex flex-col md:flex-row gap-3 justify-center">
             <button
@@ -482,9 +475,9 @@ function Home() {
                   Find Us
                 </h2>
                 <p className="text-foreground text-xl font-semibold mb-1">
-                  83 E Broadway Rd, Tempe, Arizona 85282
+                  83 E Broadway Rd, Tempe, AZ 85282
                 </p>
-                <p className="text-muted-foreground font-medium tracking-wide">Tempe, Arizona</p>
+                <a href={`tel:${BUSINESS.phoneTel}`} className="text-muted-foreground font-medium tracking-wide hover:text-accent">{BUSINESS.phone}</a>
               </div>
 
               <div className="mt-10 flex flex-col gap-4 relative z-10">
@@ -512,22 +505,12 @@ function Home() {
               </div>
 
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-8 gap-x-6">
-                <div className="space-y-1">
-                  <p className="font-display text-lg uppercase font-bold tracking-wider text-muted-foreground">Sunday</p>
-                  <p className="text-foreground font-bold text-lg tabular-nums">10AM to 10PM</p>
-                </div>
-                <div className="space-y-1">
-                  <p className="font-display text-lg uppercase font-bold tracking-wider text-muted-foreground">Monday</p>
-                  <p className="text-foreground font-bold text-lg tabular-nums">3PM to 10PM</p>
-                </div>
-                <div className="space-y-1">
-                  <p className="font-display text-lg uppercase font-bold tracking-wider text-muted-foreground">Wednesday</p>
-                  <p className="text-foreground font-bold text-lg tabular-nums">11AM to 10PM</p>
-                </div>
-                <div className="space-y-1">
-                  <p className="font-display text-lg uppercase font-bold tracking-wider text-accent">Tuesday, Thursday, Friday + Saturday</p>
-                  <p className="text-foreground font-bold text-lg tabular-nums text-accent">11AM to 2AM</p>
-                </div>
+                {HOURS_LIST.map((h) => (
+                  <div key={h.day} className="space-y-1">
+                    <p className="font-display text-lg uppercase font-bold tracking-wider text-muted-foreground">{h.day}</p>
+                    <p className="text-foreground font-bold text-lg tabular-nums">{h.text}</p>
+                  </div>
+                ))}
               </div>
 
               <div className="mt-10 pt-8 border-t border-border/50 flex flex-wrap gap-x-12 gap-y-4">
@@ -553,21 +536,35 @@ function Home() {
       {/* Full-Width Image Slider - Completely edge-to-edge, arrow-navigable */}
       <MarqueeImagesSlider images={sliderImages} />
 
-
-
-      {/* Scoreboard */}
-      <div id="sports">
-        <React.Suspense fallback={<NflSectionSkeleton />}>
-          <NflSection />
-        </React.Suspense>
-      </div>
-
-      <React.Suspense fallback={<UfcSectionSkeleton />}>
-        <UfcSection />
-      </React.Suspense>
+      {/* Corporate events */}
+      <section className="border-b border-border">
+        <div className="mx-auto grid max-w-7xl md:grid-cols-2">
+          <VenuePhoto
+            name="main-dining"
+            alt="The main dining room at Mill's Modern Social"
+            sizes="(min-width: 768px) 50vw, 100vw"
+            className="aspect-[3/2] size-full object-cover"
+          />
+          <div className="flex flex-col items-start justify-center px-6 py-14 md:px-12">
+            <h2 className="font-display text-5xl uppercase leading-[0.95]">
+              Bring the <span className="text-accent">whole team</span>
+            </h2>
+            <p className="mt-4 max-w-md text-muted-foreground">
+              Team dinners, happy hours, team building and holiday parties, with private space for groups of 60 to 500+.
+            </p>
+            <Link
+              to="/party"
+              hash="corporate"
+              className="mt-7 inline-flex h-12 items-center bg-accent px-8 text-sm font-bold uppercase tracking-widest text-primary-foreground hover:brightness-110 transition"
+            >
+              Corporate Events
+            </Link>
+          </div>
+        </div>
+      </section>
 
       {/* Daily Specials */}
-      <section id="specials" className="py-24 px-6 border-t border-border">
+      <section id="specials" className="py-24 px-6">
         <div className="max-w-7xl mx-auto">
           <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-8">
             <div className="max-w-xl">
@@ -590,11 +587,22 @@ function Home() {
             </Link>
           </div>
 
-          {specialsLoading ? <DailySpecialsSkeleton /> : (
-            <SpecialsSlider specials={dailySpecials} />
-          )}
+          <LazySection fallback={<DailySpecialsSkeleton />}>
+            <DailySpecials />
+          </LazySection>
         </div>
       </section>
+
+      {/* Scoreboard */}
+      <div id="sports">
+        <LazySection fallback={<NflSectionSkeleton />}>
+          <NflSection />
+        </LazySection>
+      </div>
+
+      <LazySection fallback={<UfcSectionSkeleton />}>
+        <UfcSection />
+      </LazySection>
 
       {/* Weekly schedule */}
       <section id="events" className="bg-surface py-24 px-6 border-t border-border">
@@ -605,36 +613,9 @@ function Home() {
               Weekly <span className="text-accent">pulse</span>
             </h3>
           </div>
-          {pulseLoading ? <WeeklyPulseSkeleton /> : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-px bg-border border border-border">
-            {schedule.map((s) => (
-              <div key={s.title} className="bg-background flex flex-col group overflow-hidden">
-                <div className="overflow-hidden bg-surface relative">
-                  <StorageImage
-                    src={s.img}
-                    alt={s.title}
-                    loading="lazy"
-                    width={800}
-                    height={600}
-                    className="block w-full h-auto transition-transform duration-700 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-background/70 via-transparent to-transparent" />
-                  <span
-                    className={`absolute top-4 left-4 font-mono text-[10px] tracking-widest px-2 py-1 ${
-                      s.accent ? "bg-accent text-primary-foreground" : "bg-background/80 text-foreground"
-                    }`}
-                  >
-                    {s.days}
-                  </span>
-                </div>
-                <div className="p-6 flex-1">
-                  <h5 className="font-display text-2xl uppercase mb-2">{s.title}</h5>
-                  <p className="text-sm text-muted-foreground">{s.copy}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-          )}
+          <LazySection fallback={<WeeklyPulseSkeleton />}>
+            <WeeklyPulse />
+          </LazySection>
         </div>
       </section>
 

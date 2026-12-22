@@ -4,7 +4,7 @@ import { getGuestPortalStatus, signInGuestWifi } from "@/lib/unifi-guest.functio
 import { useServerFn } from "@tanstack/react-start";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight, Check, Info, Mail, ShieldCheck } from "lucide-react";
-import millsLogo from "@/assets/mills-logo.png.asset.json";
+const millsLogo = { url: "/mills-logo.webp" };
 import venuePhoto from "@/assets/hero-bar.jpg";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -56,7 +56,7 @@ function GuestWifiPage() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (onNetwork === false) {
-      setMessage("Please connect to the Mills guest Wi-Fi network first, then try again.");
+      setMessage("Please connect to the Mill's guest Wi-Fi network first, then try again.");
       return;
     }
     if (!ready || !device.mac || !device.ap) { setMessage("Join the restaurant guest Wi-Fi and open the sign-in page shown by your device. Your details were not saved."); return; }
@@ -65,8 +65,8 @@ function GuestWifiPage() {
     setBusy(true); setMessage("");
     try {
       await signIn({ data: { firstName: String(values.get("firstName") ?? "").trim(), lastName: String(values.get("lastName") ?? "").trim(), email: String(values.get("email") ?? "").trim(), marketingConsent: values.get("marketingConsent") === "on", phone: String(values.get("phone") ?? "").trim(), smsConsent: values.get("smsConsent") === "on", ...(values.get("birthMonth") && values.get("birthDay") ? { birthMonth: Number(values.get("birthMonth")), birthDay: Number(values.get("birthDay")) } : {}), ...device } });
-      setConnected(true); form.reset(); setMessage("You’re connected. Enjoy your time at Mills!");
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not confirm internet access. Please ask a Mills team member."); }
+      setConnected(true); form.reset(); setMessage("You’re connected. Enjoy your time at Mill's!");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not confirm internet access. Please ask a Mill's team member."); }
     finally { setBusy(false); }
   };
 
@@ -169,11 +169,11 @@ function GuestWifiPage() {
             <div className="space-y-3">
               <label className="flex cursor-pointer items-start gap-2 text-xs leading-[1.5] text-foreground">
                 <input type="checkbox" name="marketingConsent" className="mt-0.5 size-3.5 shrink-0 accent-accent" />
-                <span>Send me Mills Modern Social offers, events &amp; specials. Unsubscribe anytime.</span>
+                <span>Send me Mill's Modern Social offers, events &amp; specials. Unsubscribe anytime.</span>
               </label>
               <label className="flex cursor-pointer items-start gap-2 text-xs leading-[1.5] text-foreground">
                 <input type="checkbox" name="smsConsent" className="mt-0.5 size-3.5 shrink-0 accent-accent" />
-                <span>I agree to receive recurring marketing texts from Mills Modern Social. Msg &amp; data rates may apply. Reply STOP to opt out.</span>
+                <span>I agree to receive recurring marketing texts from Mill's Modern Social. Msg &amp; data rates may apply. Reply STOP to opt out.</span>
               </label>
             </div>
             <p className="text-xs leading-5 text-muted-foreground">Wi-Fi is free whether you tick these boxes or not.</p>

@@ -16,7 +16,7 @@ const items: Item[] = [
   { to: "/sports", label: "Sports", Icon: Trophy },
   { to: "/play", label: "Play", Icon: CircleDot },
   { to: "/menu", label: "Food Menu", Icon: Utensils, center: true },
-  { to: "/events", label: "Party", Icon: PartyPopper },
+  { to: "/party", label: "Party", Icon: PartyPopper },
   { to: "/contact", label: "Contact", Icon: Phone },
 ];
 

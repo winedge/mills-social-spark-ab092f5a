@@ -15,23 +15,15 @@ import djImg from "@/assets/party-dj.jpg";
 import celebrationImg from "@/assets/party-celebration.jpg";
 import { usePartyShows } from "@/lib/content";
 
+import { pageHead } from "@/lib/seo";
+
 export const Route = createFileRoute("/events")({
-  head: () => ({
-    meta: [
-      { title: "Events - Mill's Modern Social" },
-      {
-        name: "description",
-        content: "Stay updated with the latest events, live music, trivia nights, and game days at Mill's Modern Social in Tempe.",
-      },
-      { property: "og:title", content: "Events - Mill's Modern Social" },
-      {
-        property: "og:description",
-        content: "Stay updated with the latest events at Mill's Modern Social.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    pageHead(
+      "/events",
+      "Live Music & Events in Tempe, AZ | Mill's Modern Social",
+      "See upcoming live music, DJ nights, watch parties and special events at Mill's Modern Social in Tempe.",
+    ),
   component: EventsPage,
 });
 
@@ -142,7 +134,7 @@ function EventsPage() {
 
       <InquiryForm
         kind="events"
-        title="Event enquiry"
+        title="Event inquiry"
         blurb="Planning a watch party, birthday, or corporate night? Send us the details and our events team will reply within one business day."
         subjectPlaceholder="Birthday party / corporate mixer"
         messagePlaceholder="Tell us about your event…"
@@ -153,7 +145,6 @@ function EventsPage() {
           "Main Dining + Flex (up to 250)",
           "Full Buyout (500+)",
         ]}
-        note="This request is not a booking. An executive will contact you for confirmation at the earliest."
       />
 
       <SiteFooter />

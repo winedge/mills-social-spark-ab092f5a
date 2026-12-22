@@ -1,5 +1,6 @@
+import { supabase } from "../integrations/supabase/client";
 import { supabaseAdmin } from "../integrations/supabase/client.server";
-import { sendRoutedEmail } from "./mail.server";
+import { sendGuestConfirmation, sendRoutedEmail } from "./mail.server";
 
 export type InquiryKind = "contact" | "events" | "play";
 
@@ -45,7 +46,10 @@ export async function notifyInquiry(p: InquiryPayload) {
     .filter(Boolean)
     .join("\n");
 
-  await sendRoutedEmail(p.kind, subject, body);
+  await Promise.all([
+    sendRoutedEmail(p.kind, subject, body, { replyTo: p.email }),
+    sendGuestConfirmation(p.kind, p.email, { date: p.eventDate, guests: p.guests }),
+  ]);
 
   try {
     const wa = await getAdminWhatsApp();
@@ -60,7 +64,9 @@ export async function notifyInquiry(p: InquiryPayload) {
 
 export async function saveInquiry(p: InquiryPayload) {
   if (p.kind !== "contact") {
-    await (supabaseAdmin as any).from("inquiries").insert({
+    // Saved as an ordinary visitor (the table allows public inserts), so the form
+    // keeps working even when the server has no service role key.
+    const { error } = await (supabase as any).from("inquiries").insert({
       kind: p.kind,
       name: p.name,
       email: p.email,
@@ -70,6 +76,7 @@ export async function saveInquiry(p: InquiryPayload) {
       subject: p.subject ?? "",
       message: p.message ?? "",
     });
+    if (error) throw new Error(`Could not save inquiry: ${error.message}`);
   }
   await notifyInquiry(p);
 }

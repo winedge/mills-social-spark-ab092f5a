@@ -1,17 +1,19 @@
-import { Link, useRouterState } from "@tanstack/react-router";
-import { PacmanStrip } from "@/components/pacman-strip";
+import { Link } from "@tanstack/react-router";
+import { BUSINESS, realLink, WEEKLY_EVENTS } from "@/lib/business-info";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Menu, X, Instagram, Facebook, Music2 } from "lucide-react";
-import millsLogo from "@/assets/mills-logo.png.asset.json";
+const millsLogo = { url: "/mills-logo.webp" };
 import { openReservation } from "@/components/reservation-modal";
 import { useContactInfo } from "@/lib/content";
 import { getTickerGames, type TickerItem } from "@/lib/scoreboard.functions";
 
 /** Venue promos, always shown; live scores and kickoffs are mixed in from the sports feed. */
 const venueLines: TickerItem[] = [
-  { id: "happy-hour", text: "HAPPY HOUR · MON to WED · 4 to 7PM", live: false },
-  { id: "ufc-night", text: "UFC FIGHT NIGHT · EVERY SATURDAY · NO COVER", live: false },
+  { id: "happy-hour", text: "HAPPY HOUR · DAILY · 3 to 7PM · DINE-IN", live: false },
+  WEEKLY_EVENTS.ufcSaturday.confirmed
+    ? { id: "ufc-night", text: WEEKLY_EVENTS.ufcSaturday.label.toUpperCase(), live: false }
+    : { id: "free-pool", text: "FREE POOL UNTIL 5PM", live: false },
 ];
 
 function useTickerItems(): TickerItem[] {
@@ -50,7 +52,6 @@ export function SiteHeader({
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const contact = useContactInfo();
-  const onPlayPage = useRouterState({ select: (r) => r.location.pathname }).startsWith("/play");
   const tickerItems = useTickerItems();
 
   useEffect(() => {
@@ -61,10 +62,12 @@ export function SiteHeader({
     return () => window.removeEventListener("scroll", onScroll);
   }, [overlay]);
 
+  // TikTok is only shown once a real link is set in the admin; no dead "#" icon.
+  const tiktok = realLink(contact?.tiktok_url);
   const socialLinks = [
-    { icon: Instagram, href: contact?.instagram_url || "#", label: "Instagram", color: "#FFFFFF" },
-    { icon: Facebook, href: "https://www.facebook.com/MillsModernSocial", label: "Facebook", color: "#FFFFFF" },
-    { icon: Music2, href: contact?.tiktok_url || "#", label: "TikTok", color: "#FFFFFF" },
+    { icon: Instagram, href: realLink(contact?.instagram_url) ?? BUSINESS.instagramUrl, label: "Instagram", color: "#FFFFFF" },
+    { icon: Facebook, href: BUSINESS.facebookUrl, label: "Facebook", color: "#FFFFFF" },
+    ...(tiktok ? [{ icon: Music2, href: tiktok, label: "TikTok", color: "#FFFFFF" }] : []),
   ];
 
 
@@ -91,19 +94,19 @@ export function SiteHeader({
             </div>
           </div>
         )}
-        <div className="w-full px-4 lg:px-8 h-20 lg:h-28 flex lg:grid lg:grid-cols-[1fr_auto_1fr] items-center justify-between gap-4 lg:gap-6 xl:gap-8">
+        <div className="w-full px-4 lg:px-8 h-20 lg:h-28 flex lg:grid lg:grid-cols-[auto_1fr_auto] items-center justify-between gap-4 2xl:gap-8">
           <div className="flex items-center gap-6 lg:justify-self-start">
-            <Link to="/" className="flex items-center min-w-0" aria-label="Mills Modern Social - Home">
+            <Link to="/" className="flex items-center min-w-0" aria-label="Mill's Modern Social - Home">
               <img
                 src={millsLogo.url}
                 alt="Mill's Modern Social"
                 width={260}
                 height={60}
-                className="h-10 lg:h-12 xl:h-16 w-auto object-contain"
+                className="h-10 xl:h-12 2xl:h-16 w-auto object-contain"
               />
             </Link>
           </div>
-          <div className="hidden lg:flex items-center gap-5 xl:gap-8 text-[12px] xl:text-[13px] font-semibold uppercase tracking-wider xl:tracking-widest whitespace-nowrap lg:justify-self-center">
+          <div className="hidden lg:flex items-center gap-3 xl:gap-5 2xl:gap-8 text-[11px] xl:text-[12px] 2xl:text-[13px] font-semibold uppercase tracking-normal xl:tracking-wider 2xl:tracking-widest whitespace-nowrap lg:justify-self-center">
             {navLinks.map((l) => (
               <Link
                 key={l.to}
@@ -116,7 +119,7 @@ export function SiteHeader({
               </Link>
             ))}
           </div>
-          <div className="hidden lg:flex lg:justify-self-end items-center gap-4">
+          <div className="hidden lg:flex lg:justify-self-end items-center gap-3 2xl:gap-4">
             {socialLinks.map((s) => (
               <a
                 key={s.label}
@@ -130,6 +133,13 @@ export function SiteHeader({
                 <s.icon className="size-5" />
               </a>
             ))}
+            <button
+              type="button"
+              onClick={() => openReservation()}
+              className="bg-[#4FC3F7] text-black px-4 2xl:px-6 h-11 text-xs font-bold uppercase tracking-wider whitespace-nowrap hover:brightness-110 active:scale-[0.98] transition"
+            >
+              Book a Table
+            </button>
           </div>
 
 
@@ -144,7 +154,6 @@ export function SiteHeader({
             </button>
           )}
         </div>
-        {onPlayPage && <PacmanStrip />}
       </nav>
 
       {/* Mobile full-screen menu */}
@@ -237,6 +246,7 @@ export function SiteHeader({
                   rel="noreferrer"
                   className="text-muted-foreground hover:brightness-125 transition-all duration-300"
                   style={{ color: s.color }}
+                  aria-label={s.label}
                 >
                   <s.icon className="size-6" />
                 </a>

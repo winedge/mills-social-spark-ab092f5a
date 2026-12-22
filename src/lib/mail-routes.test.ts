@@ -9,8 +9,14 @@ test("each form goes to its own mailbox", () => {
   assert.equal(MAIL_ROUTES.careers.to, "work-mms@millsmodernsocial.com");
 });
 
-test("info@ is always BCC'd on every form", () => {
-  for (const route of ["contact", "events", "play", "party", "careers"] as const) {
+test("tables, messages and sign-ups go straight to info@, once", () => {
+  for (const route of ["table", "contact", "newsletter"] as const) {
+    assert.deepEqual(resolveRecipients(route), { to: INFO_BCC, bcc: [] }, route);
+  }
+});
+
+test("info@ is BCC'd on every form with its own mailbox", () => {
+  for (const route of ["events", "play", "party", "careers"] as const) {
     const r = resolveRecipients(route);
     assert.deepEqual(r.bcc, [INFO_BCC], route);
     assert.notEqual(r.to, INFO_BCC, route);

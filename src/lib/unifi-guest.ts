@@ -31,5 +31,5 @@ export function canAuthorizeVenueIp(ip: string | null, addresses: string[]) {
   const normalize = (s: string) => s.trim().replace(/^::ffff:/i, "").toLowerCase();
   return addresses.some((s) => !s.includes("*") && normalize(s) === normalize(ip));
 }
-export const WIFI_MARKETING_CONSENT_TEXT = "Send me Mills Modern Social offers, events & specials. Unsubscribe anytime.";
-export const WIFI_SMS_CONSENT_TEXT = "I agree to receive recurring marketing texts from Mills Modern Social. Msg & data rates may apply. Reply STOP to opt out.";
+export const WIFI_MARKETING_CONSENT_TEXT = "Send me Mill's Modern Social offers, events & specials. Unsubscribe anytime.";
+export const WIFI_SMS_CONSENT_TEXT = "I agree to receive recurring marketing texts from Mill's Modern Social. Msg & data rates may apply. Reply STOP to opt out.";

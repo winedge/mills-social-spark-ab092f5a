@@ -6,7 +6,7 @@ const ApplicationSchema = z.object({
   email: z.string().email(),
   phone: z.string().min(5),
   jobTitle: z.string(),
-  resumeUrl: z.string().url(),
+  resumeUrl: z.string().url().or(z.literal("")), // the resume is optional on the form
   message: z.string().optional(),
 });
 

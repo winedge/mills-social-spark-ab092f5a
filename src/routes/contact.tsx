@@ -1,6 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { MapPin, Phone, Mail, Clock, Loader2, Check, Send } from "lucide-react";
+import { BUSINESS, HOURS_SUMMARY } from "@/lib/business-info";
+import { pageHead } from "@/lib/seo";
+import { trackLead } from "@/lib/marketing";
+import { RequestNote } from "@/components/request-note";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,23 +14,12 @@ import { submitInquiry } from "@/lib/inquiries.functions";
 
 
 export const Route = createFileRoute("/contact")({
-  head: () => ({
-    meta: [
-      { title: "Contact & Visit Us | Mill's Modern Social, Tempe" },
-      {
-        name: "description",
-        content:
-          "Find Mill's Modern Social on Mill Ave in Tempe - hours, phone, directions, and a direct line to our team for bookings and private events.",
-      },
-      { property: "og:title", content: "Contact Mill's Modern Social" },
-      {
-        property: "og:description",
-        content: "Hours, directions and a direct line to the Mill's Modern Social team in Tempe, AZ.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () =>
+    pageHead(
+      "/contact",
+      "Hours & Location in Tempe, AZ | Mill's Modern Social",
+      "Find us at 83 E Broadway Rd, Tempe, AZ 85282. Call (602) 689-5361 for tables and private events.",
+    ),
   component: ContactPage,
 });
 
@@ -62,19 +55,20 @@ function ContactPage() {
     } catch {
       // notification failure shouldn't block the user
     }
+    trackLead("contact");
     form.reset();
     setStatus("done");
   };
 
 
   const details = [
-    { icon: MapPin, label: "Address", value: contact?.address_line ?? "425 S Mill Ave, Tempe, AZ 85281" },
+    { icon: MapPin, label: "Address", value: contact?.address_line ?? BUSINESS.address },
     {
       icon: Clock,
       label: "Hours",
-      value: `${contact?.hours_weekday ?? "SUN to THU · 11AM to 12AM"}\n${contact?.hours_weekend ?? "FRI to SAT · 11AM to 2AM"}`,
+      value: `${contact?.hours_weekday ?? HOURS_SUMMARY[0]}\n${contact?.hours_weekend ?? HOURS_SUMMARY[1]}`,
     },
-    { icon: Phone, label: "Phone", value: contact?.phone ?? "(480) 555-0142" },
+    { icon: Phone, label: "Phone", value: contact?.phone || BUSINESS.phone },
     {
       icon: Mail,
       label: "Email",
@@ -96,9 +90,9 @@ function ContactPage() {
       <section className="relative py-24 md:py-28 px-6 border-b border-border overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_25%_35%,rgba(56,189,248,0.16),transparent_55%)]" />
         <div className="max-w-7xl mx-auto relative">
-          <span className="font-mono text-accent text-xs tracking-[0.3em] block mb-4">MILL AVE · TEMPE, AZ</span>
+          <span className="font-mono text-accent text-xs tracking-[0.3em] block mb-4">MILL & BROADWAY · TEMPE, AZ</span>
           <h1 className="font-display text-6xl md:text-8xl uppercase leading-[0.9] mb-6 text-balance">
-            Say <span className="text-accent">hello.</span>
+            Hours & <span className="text-accent">location</span>
           </h1>
           <p className="text-muted-foreground max-w-2xl text-pretty text-lg">
             Questions about a booking, a private event, or which screen your game is on? Drop us a line -
@@ -130,7 +124,7 @@ function ContactPage() {
           <div className="border border-border bg-surface/40 p-8 md:p-10">
             <h2 className="font-display text-4xl uppercase mb-2">Send a message</h2>
             <p className="text-sm text-muted-foreground mb-8">
-              We reply within one business day. For same-day tables, use the reservation form.
+              For a table today, call us at {BUSINESS.phone}.
             </p>
 
             {status === "done" ? (
@@ -139,7 +133,7 @@ function ContactPage() {
                   <Check className="size-8 text-accent" strokeWidth={3} />
                 </div>
                 <h3 className="font-display text-2xl uppercase mb-2">Message sent</h3>
-                <p className="text-sm text-muted-foreground">Thanks - we'll be in touch shortly.</p>
+                <p className="text-sm text-muted-foreground">Thanks. We'll reply within one business day.</p>
               </div>
             ) : (
               <form onSubmit={submit} className="space-y-4">
@@ -155,12 +149,13 @@ function ContactPage() {
                   <input required name="email" type="email" className="contact-input" placeholder="you@email.com" />
                 </ContactField>
                 <ContactField label="Subject">
-                  <input name="subject" className="contact-input" placeholder="Private event enquiry" />
+                  <input name="subject" className="contact-input" placeholder="Private event inquiry" />
                 </ContactField>
                 <ContactField label="Message">
                   <textarea required name="message" rows={5} className="contact-input resize-none" placeholder="Tell us what you need…" />
                 </ContactField>
                 {err && <p className="text-sm text-red-500">{err}</p>}
+                <RequestNote />
                 <button
                   disabled={status === "busy"}
                   className="w-full bg-accent text-primary-foreground py-4 font-bold uppercase tracking-widest text-sm hover:brightness-110 active:scale-[0.99] transition inline-flex items-center justify-center gap-2 disabled:opacity-70"

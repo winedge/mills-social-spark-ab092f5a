@@ -13,7 +13,8 @@ export function RoutePreloader() {
   const isPending = status === "pending";
 
   const [mounted, setMounted] = useState(false);
-  const [visible, setVisible] = useState(true);
+  // The home page arrives ready to read, so it is not covered on a first visit.
+  const [visible, setVisible] = useState(pathname !== "/");
   const shownAt = useRef<number>(Date.now());
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
