@@ -537,15 +537,15 @@ function Home() {
       <MarqueeImagesSlider images={sliderImages} />
 
       {/* Corporate events */}
-      <section className="border-b border-border">
-        <div className="mx-auto grid max-w-7xl md:grid-cols-2">
+      <section className="border-b border-border px-6 py-16 md:py-24">
+        <div className="mx-auto grid max-w-7xl gap-8 md:grid-cols-2 md:gap-12">
           <VenuePhoto
             name="main-dining"
             alt="The main dining room at Mill's Modern Social"
             sizes="(min-width: 768px) 50vw, 100vw"
             className="aspect-[3/2] size-full object-cover"
           />
-          <div className="flex flex-col items-start justify-center px-6 py-14 md:px-12">
+          <div className="flex flex-col items-start justify-center">
             <h2 className="font-display text-5xl uppercase leading-[0.95]">
               Bring the <span className="text-accent">whole team</span>
             </h2>
