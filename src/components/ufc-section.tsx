@@ -396,6 +396,14 @@ export function useNextUfcFight(): { event: UfcEvent | null; live: boolean } {
   return { event, live: live.length > 0 };
 }
 
+/** Same card as useNextUfcFight, for places that must still show if the fight feed is slow or down. */
+export function useNextUfcCard(): { event: UfcEvent | null; live: boolean; loading: boolean } {
+  const { data, isPending } = useQuery(ufcQueryOptions);
+  const { data: streamedIds, isPending: streamedPending } = useQuery(streamedQueryOptions);
+  const { live, upcoming } = pickUfcCards(data ?? {}, streamedIds);
+  return { event: live[0] ?? upcoming[0] ?? null, live: live.length > 0, loading: isPending || streamedPending };
+}
+
 export function UfcSection() {
   const { data, dataUpdatedAt, isFetching } = useSuspenseQuery(ufcQueryOptions);
   const { data: streamedIds, isPending: streamedPending } = useQuery(streamedQueryOptions);

@@ -46,17 +46,13 @@ const DEFAULT_MARQUEE_IMAGES = [
 import menuBurger from "@/assets/menu-burger.jpg.asset.json";
 import menuCocktail from "@/assets/menu-cocktail.jpg.asset.json";
 import menuWings from "@/assets/menu-wings.jpg.asset.json";
-import { useDailySpecialsState, useWeeklyPulseState } from "@/lib/content";
+import { useDailySpecialsState } from "@/lib/content";
 import {
   DailySpecialsSkeleton,
   WeeklyPulseSkeleton,
   NflSectionSkeleton,
   UfcSectionSkeleton,
 } from "@/components/skeletons";
-import pulseHappyHour from "@/assets/pulse-happy-hour.jpg.asset.json";
-import pulseTrivia from "@/assets/pulse-trivia.jpg.asset.json";
-import pulseLiveMusic from "@/assets/pulse-live-music.jpg.asset.json";
-import pulseBrunch from "@/assets/pulse-brunch.jpg.asset.json";
 import { SiteHeader } from "@/components/site-header";
 import { supabase } from "@/integrations/supabase/client";
 import { openReservation } from "@/components/reservation-modal";
@@ -66,6 +62,7 @@ import { LazySection } from "@/components/lazy-section";
 
 const NflSection = React.lazy(() => import("@/components/nfl-section").then((m) => ({ default: m.NflSection })));
 const UfcSection = React.lazy(() => import("@/components/ufc-section").then((m) => ({ default: m.UfcSection })));
+const WeeklyPulse = React.lazy(() => import("@/components/weekly-pulse").then((m) => ({ default: m.WeeklyPulse })));
 
 
 import { pageHead } from "@/lib/seo";
@@ -85,10 +82,6 @@ const fallbackSpecials = [
   { img: "/slider/all-food-together.webp", day: "TUESDAY", badge: "FROM $3", title: "Taco Tuesdays", desc: "Tacos from $3, $5 Dos Equis and $7 house margaritas.", price: "from $3" },
   { img: "/venue/tv-lounge-800.webp", day: "WEDNESDAY", badge: "50% OFF", title: "Wine Wednesday", desc: "Half off all bottles of wine.", price: "50% off" },
   { img: "/venue/bar-lounge-800.webp", day: "THURSDAY", badge: "6PM TO CLOSE", title: "Thirsty Thursday", desc: "Drink specials from 6PM to close.", price: "" },
-];
-
-const fallbackSchedule = [
-  { days: "EVERY DAY", title: "HAPPY HOUR", copy: "3PM to 7PM, dine-in only. $6, $9 and $12 food and drinks.", accent: false, img: pulseHappyHour.url },
 ];
 
 function OpenStatus() {
@@ -358,51 +351,6 @@ function DailySpecials() {
     : fallbackSpecials;
   if (specialsLoading) return <DailySpecialsSkeleton />;
   return <SpecialsSlider specials={dailySpecials} />;
-}
-
-function WeeklyPulse() {
-  const { items: dbPulse, loading: pulseLoading } = useWeeklyPulseState();
-  const pulseImgs = [pulseHappyHour.url, pulseTrivia.url, pulseLiveMusic.url, pulseBrunch.url];
-  const schedule = dbPulse.length
-    ? dbPulse.map((s, i) => ({
-        days: s.days_label,
-        title: s.title,
-        copy: s.copy,
-        accent: s.accent,
-        img: (s.image_url ? s.image_url : pulseImgs[i % pulseImgs.length]) as any,
-      }))
-    : fallbackSchedule;
-  if (pulseLoading) return <WeeklyPulseSkeleton />;
-  return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-px bg-border border border-border">
-        {schedule.map((s) => (
-          <div key={s.title} className="bg-background flex flex-col group overflow-hidden">
-            <div className="overflow-hidden bg-surface relative">
-              <StorageImage
-                src={s.img}
-                alt={s.title}
-                loading="lazy"
-                width={800}
-                height={600}
-                className="block w-full h-auto transition-transform duration-700 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-background/70 via-transparent to-transparent" />
-              <span
-                className={`absolute top-4 left-4 font-mono text-[10px] tracking-widest px-2 py-1 ${
-                  s.accent ? "bg-accent text-primary-foreground" : "bg-background/80 text-foreground"
-                }`}
-              >
-                {s.days}
-              </span>
-            </div>
-            <div className="p-6 flex-1">
-              <h5 className="font-display text-2xl uppercase mb-2">{s.title}</h5>
-              <p className="text-sm text-muted-foreground">{s.copy}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-  );
 }
 
 function Home() {

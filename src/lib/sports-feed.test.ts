@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LEAGUES, formatStart, mapEspnGame, mapNflEvent, mapUfcEvent, pickTickerGames, splitUfcEvents, tickerText, type RawEvent } from "./sports-feed";
+import { LEAGUES, formatStart, mapEspnGame, mapNflEvent, mapUfcEvent, pickTickerGames, splitUfcEvents, tickerText, ufcPulseText, type RawEvent } from "./sports-feed";
 
 const nba = LEAGUES.find((l) => l.key === "nba")!;
 const ncaaf = LEAGUES.find((l) => l.key === "ncaaf")!;
@@ -131,4 +131,22 @@ test("past cards are recent, future cards are upcoming and live cards are live",
     mapUfcEvent({ id, name: `UFC ${id}`, date, status: { type: { state, description: state === "post" ? "Final" : "Scheduled" } }, competitions: [bout(id + "1", date, "A", "B", null)] as never })!;
   const { live, upcoming, recent } = splitUfcEvents([mk("1", "2026-12-05T18:00Z", "post"), mk("2", "2027-01-16T22:00Z", "pre"), mk("3", "2026-12-12T22:00Z", "pre"), mk("4", "2026-12-14T22:00Z", "in")]);
   assert.deepEqual([live.map((e) => e.name), upcoming.map((e) => e.name), recent.map((e) => e.name)], [["UFC 4"], ["UFC 3", "UFC 2"], ["UFC 1"]]);
+});
+
+test("the Weekly Pulse UFC card shows the Arizona day, the matchup and both start times", () => {
+  const event = {
+    eventId: 1, name: "UFC Fight Night: Rodriguez vs. Garcia", shortName: "", status: "Scheduled", live: false,
+    dateTime: "2027-01-17T01:00Z", mainCardAt: "2027-01-17T04:30Z", mainEvent: null, fights: [],
+  };
+  assert.deepEqual(ufcPulseText(event, false), {
+    label: "SAT, JAN 16",
+    title: "UFC Fight Night",
+    copy: "Rodriguez vs. Garcia. Prelims 6PM, main card 9:30PM.",
+  });
+  assert.equal(ufcPulseText(event, true).label, "LIVE NOW");
+  assert.deepEqual(ufcPulseText({ ...event, name: "UFC 340", dateTime: null, mainCardAt: null }, false), {
+    label: "NEXT FIGHT",
+    title: "UFC 340",
+    copy: "Next card coming soon.",
+  });
 });

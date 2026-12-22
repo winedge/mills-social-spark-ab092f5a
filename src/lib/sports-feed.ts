@@ -422,3 +422,25 @@ export function splitUfcEvents(events: UfcEvent[]) {
     .slice(0, 6);
   return { live, upcoming, recent };
 }
+
+/** Wording for the UFC card in Weekly Pulse, e.g. "SAT, JAN 16" / "UFC Fight Night" / "Rodriguez vs. Garcia. ...". */
+export function ufcPulseText(event: UfcEvent, live: boolean): { label: string; title: string; copy: string } {
+  const [head, ...tail] = event.name.split(":");
+  const matchup = tail.join(":").trim();
+  const start = arizonaWhen(event.dateTime);
+  const main = event.mainCardAt && event.mainCardAt !== event.dateTime ? arizonaWhen(event.mainCardAt) : null;
+  const day = event.dateTime
+    ? new Date(event.dateTime).toLocaleDateString("en-US", { timeZone: TZ, weekday: "short" }).toUpperCase()
+    : "";
+  const short = (time: string) => time.replace(":00", "");
+  const times = !start
+    ? ""
+    : main
+      ? `Prelims ${short(start.time)}, main card ${short(main.time)}.`
+      : `Starts ${short(start.time)}.`;
+  return {
+    label: live ? "LIVE NOW" : start ? `${day}, ${start.date}` : "NEXT FIGHT",
+    title: head.trim(),
+    copy: [matchup && `${matchup.replace(/\.$/, "")}.`, times].filter(Boolean).join(" ") || "Next card coming soon.",
+  };
+}
