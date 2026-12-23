@@ -83,9 +83,9 @@ export function UfcSectionSkeleton() {
 
 export function DailySpecialsSkeleton() {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+    <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6">
       {Array.from({ length: 3 }).map((_, i) => (
-        <div key={i} className={i > 0 ? "hidden md:block" : undefined}>
+        <div key={i} className={i > 1 ? "hidden md:block" : undefined}>
           <Shimmer className="aspect-[4/5] w-full mb-6" />
           <div className="flex justify-between gap-4">
             <div className="flex-1">

@@ -181,7 +181,7 @@ function SpecialsSlider({ specials }: { specials: Special[] }) {
     const el = trackRef.current;
     if (!el) return;
     const card = el.querySelector<HTMLElement>("[data-card]");
-    const step = card ? card.offsetWidth + 24 : 360;
+    const step = card ? card.offsetWidth + parseFloat(getComputedStyle(el).columnGap) : 360;
     el.scrollBy({ left: dir * step, behavior: "smooth" });
   };
 
@@ -190,15 +190,15 @@ function SpecialsSlider({ specials }: { specials: Special[] }) {
       <div
         ref={trackRef}
         onScroll={update}
-        className="flex gap-6 overflow-x-auto snap-x snap-mandatory pb-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        className="flex gap-3 sm:gap-6 overflow-x-auto snap-x snap-mandatory pb-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
       >
         {specials.map((s) => (
           <article
             key={s.day + s.title}
             data-card
-            className="group relative snap-start shrink-0 w-[85vw] sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)]"
+            className="group relative snap-start shrink-0 w-[calc(50%-6px)] sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)]"
           >
-            <div className="aspect-[4/5] overflow-hidden mb-6 bg-surface relative">
+            <div className="aspect-[4/5] overflow-hidden mb-3 sm:mb-6 bg-surface relative">
               <StorageImage
                 src={s.img}
                 alt={s.title}
@@ -207,17 +207,20 @@ function SpecialsSlider({ specials }: { specials: Special[] }) {
                 height={1000}
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
-              <div className="absolute top-4 left-4 bg-accent text-primary-foreground font-mono text-[10px] font-bold uppercase tracking-widest px-2 py-1">
+              <div className="absolute top-0 left-0 sm:top-4 sm:left-4 bg-accent text-primary-foreground font-mono text-[9px] sm:text-[10px] font-bold uppercase tracking-widest px-1.5 py-0.5 sm:px-2 sm:py-1">
                 {s.day}
               </div>
-              <div className="absolute bottom-4 right-4 bg-background/90 backdrop-blur-sm font-display text-xl uppercase px-3 py-1.5 text-accent">
+              {/* On phones the price is right below the picture, so the tag would only cover the poster. */}
+              <div
+                className={`absolute bottom-0 right-0 sm:bottom-4 sm:right-4 bg-background/90 backdrop-blur-sm font-display text-sm sm:text-xl uppercase px-2 py-1 sm:px-3 sm:py-1.5 text-accent ${s.price ? "hidden sm:block" : ""}`}
+              >
                 {s.badge}
               </div>
             </div>
-            <div className="flex justify-between items-start gap-4">
+            <div className="flex flex-col sm:flex-row sm:justify-between items-start gap-1 sm:gap-4">
               <div>
-                <h4 className="font-display text-2xl uppercase tracking-wide">{s.title}</h4>
-                <p className="text-sm text-muted-foreground mt-1">{s.desc}</p>
+                <h4 className="font-display text-lg leading-tight sm:text-2xl sm:leading-8 uppercase tracking-wide">{s.title}</h4>
+                <p className="text-xs sm:text-sm text-muted-foreground mt-1">{s.desc}</p>
               </div>
               <span className="font-mono text-accent text-sm shrink-0 whitespace-nowrap">
                 {s.price}
@@ -233,7 +236,7 @@ function SpecialsSlider({ specials }: { specials: Special[] }) {
         aria-label="Previous specials"
         onClick={() => scrollByCard(-1)}
         disabled={!canPrev}
-        className="absolute left-0 top-[38%] -translate-y-1/2 -translate-x-3 md:-translate-x-6 size-11 border-2 border-border bg-background/90 backdrop-blur-sm font-display text-xl text-foreground hover:bg-accent hover:text-primary-foreground hover:border-accent transition-all disabled:opacity-0 disabled:pointer-events-none z-10"
+        className="absolute left-0 top-[38%] -translate-y-1/2 -translate-x-3 md:-translate-x-6 size-9 sm:size-11 border-2 border-border bg-background/90 backdrop-blur-sm font-display text-xl text-foreground hover:bg-accent hover:text-primary-foreground hover:border-accent transition-all disabled:opacity-0 disabled:pointer-events-none z-10"
       >
         ←
       </button>
@@ -242,7 +245,7 @@ function SpecialsSlider({ specials }: { specials: Special[] }) {
         aria-label="Next specials"
         onClick={() => scrollByCard(1)}
         disabled={!canNext}
-        className="absolute right-0 top-[38%] -translate-y-1/2 translate-x-3 md:translate-x-6 size-11 border-2 border-border bg-background/90 backdrop-blur-sm font-display text-xl text-foreground hover:bg-accent hover:text-primary-foreground hover:border-accent transition-all disabled:opacity-0 disabled:pointer-events-none z-10"
+        className="absolute right-0 top-[38%] -translate-y-1/2 translate-x-3 md:translate-x-6 size-9 sm:size-11 border-2 border-border bg-background/90 backdrop-blur-sm font-display text-xl text-foreground hover:bg-accent hover:text-primary-foreground hover:border-accent transition-all disabled:opacity-0 disabled:pointer-events-none z-10"
       >
         →
       </button>
