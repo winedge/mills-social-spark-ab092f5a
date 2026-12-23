@@ -49,10 +49,10 @@ export function WeeklyPulse() {
 
   return (
     <div
-      className={`grid grid-cols-1 gap-px bg-border border border-border ${GRID[count] ?? "md:grid-cols-2 lg:grid-cols-4"}`}
+      className={`grid grid-cols-1 gap-6 ${GRID[count] ?? "md:grid-cols-2 lg:grid-cols-4"}`}
     >
       {schedule.map((s) => (
-        <div key={s.title} className="bg-background flex flex-col group overflow-hidden">
+        <div key={s.title} className="bg-background border border-border flex flex-col group overflow-hidden">
           <div className="overflow-hidden bg-surface relative">
             <StorageImage
               src={s.img}
@@ -94,7 +94,7 @@ function UfcPulseCard({ event, live }: { event: UfcEvent; live: boolean }) {
   const fighterA = event.mainEvent?.fighterA ?? null;
   const fighterB = event.mainEvent?.fighterB ?? null;
   return (
-    <Link to="/sports" hash="ufc" className="bg-background flex flex-col group overflow-hidden">
+    <Link to="/sports" hash="ufc" className="bg-background border border-border flex flex-col group overflow-hidden">
       <div className="relative min-h-64 flex-1 overflow-hidden bg-[#070912]">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_70%,#a30012,transparent_60%),radial-gradient(circle_at_80%_70%,#0a3d99,transparent_60%)]" />
         <div className="absolute inset-0 flex items-end transition-transform duration-700 group-hover:scale-105">
