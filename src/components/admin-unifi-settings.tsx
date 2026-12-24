@@ -2,12 +2,13 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, Copy, KeyRound, Loader2, Radio, Save, ShieldCheck, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SITE_URL } from "@/lib/seo";
 import { Checkbox } from "@/components/ui/checkbox";
 import { getUnifiConfig, saveUnifiConfig, testUnifiConnection } from "@/lib/unifi-config.functions";
 import { saveUnifiConfigWithDeferredActivation, type UnifiConfigView } from "@/lib/unifi-config";
 
 const field = "h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-const portalUrl = "https://demo.millsmodernsocial.com/wifi";
+const portalUrl = `${SITE_URL}/wifi`;
 
 export function AdminUnifiSettings() {
   const load = useServerFn(getUnifiConfig);
