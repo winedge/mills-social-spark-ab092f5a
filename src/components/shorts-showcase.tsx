@@ -73,13 +73,13 @@ function ShortPlayer({ short: s, tapToPlay }: { short: Short; tapToPlay: boolean
     return (
       <button type="button" onClick={() => setPlaying(true)} aria-label={`Play video: ${s.title}`} className="group/play absolute inset-0 size-full">
         <img
-          src={`https://i.ytimg.com/vi/${s.id}/${s.orientation === "landscape" ? "hqdefault" : "oardefault"}.jpg`}
+          src={`https://i.ytimg.com/vi/${s.id}/${s.orientation === "landscape" ? "hqdefault" : "oar2"}.jpg`}
           alt=""
           loading="lazy"
-          onError={(e) => {
-            // Some videos have no tall cover picture.
+          onLoad={(e) => {
+            // When a cover is missing, YouTube sends a grey 120px picture instead of an error.
             const fallback = `https://i.ytimg.com/vi/${s.id}/hqdefault.jpg`;
-            if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
+            if (e.currentTarget.naturalWidth === 120 && e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
           }}
           className="absolute inset-0 size-full object-cover"
         />
