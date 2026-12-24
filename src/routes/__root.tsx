@@ -18,7 +18,6 @@ import { ReservationModal } from "../components/reservation-modal";
 import { CookieConsent } from "../components/cookie-consent";
 import { businessSchema } from "../lib/seo";
 import { AnalyticsTracker } from "../components/analytics-tracker";
-import { WifiPrompt } from "../components/wifi-prompt";
 import { ScrollReveals } from "../components/scroll-reveals";
 
 
@@ -145,7 +144,7 @@ function RootComponent() {
       <ReservationModal />
       <AnalyticsTracker />
       <CookieConsent />
-      <WifiPrompt />
+      {/* Wi-Fi pop-up is switched off for now: render <WifiPrompt /> from components/wifi-prompt here to bring it back. */}
     </QueryClientProvider>
 
   );
