@@ -19,6 +19,7 @@ import { CookieConsent } from "../components/cookie-consent";
 import { businessSchema } from "../lib/seo";
 import { AnalyticsTracker } from "../components/analytics-tracker";
 import { ScrollReveals } from "../components/scroll-reveals";
+import { Snowfall } from "../components/snowfall";
 
 
 function NotFoundComponent() {
@@ -139,6 +140,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <ScrollReveals />
+      <Snowfall />
       <MobileBottomNav />
       <RoutePreloader />
       <ReservationModal />
