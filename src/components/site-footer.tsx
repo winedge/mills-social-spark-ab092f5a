@@ -96,10 +96,6 @@ export function SiteFooter() {
                 <a href="mailto:info@millsmodernsocial.com" className="hover:text-accent uppercase">info@millsmodernsocial.com</a>
               </p>
               <p>
-                <span className="text-[10px] uppercase opacity-50 mr-2">Parties</span>
-                <a href="mailto:party@millsmodernsocial.com" className="hover:text-accent uppercase">party@millsmodernsocial.com</a>
-              </p>
-              <p>
                 <span className="text-[10px] uppercase opacity-50 mr-2">Events</span>
                 <a href="mailto:events@millsmodernsocial.com" className="hover:text-accent uppercase">events@millsmodernsocial.com</a>
               </p>

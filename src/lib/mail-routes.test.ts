@@ -2,10 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { INFO_BCC, MAIL_ROUTES, resolveRecipients } from "./mail-routes";
 
-test("each form goes to its own mailbox", () => {
+test("each form goes to its mailbox", () => {
   assert.equal(MAIL_ROUTES.events.to, "events@millsmodernsocial.com");
   assert.equal(MAIL_ROUTES.play.to, "play@millsmodernsocial.com");
-  assert.equal(MAIL_ROUTES.party.to, "party@millsmodernsocial.com");
+  assert.equal(MAIL_ROUTES.party.to, "events@millsmodernsocial.com");
   assert.equal(MAIL_ROUTES.careers.to, "work-mms@millsmodernsocial.com");
 });
 
@@ -23,9 +23,9 @@ test("info@ is BCC'd on every form with its own mailbox", () => {
   }
 });
 
-test("party submissions go to party@ with info@ BCC", () => {
+test("party submissions go to events@ with info@ BCC", () => {
   assert.deepEqual(resolveRecipients("party"), {
-    to: "party@millsmodernsocial.com",
+    to: "events@millsmodernsocial.com",
     bcc: ["info@millsmodernsocial.com"],
   });
 });

@@ -15,7 +15,7 @@ export const MAIL_ROUTES: Record<MailRoute, { to: string }> = {
   newsletter: { to: INFO_BCC },
   events: { to: "events@millsmodernsocial.com" },
   play: { to: "play@millsmodernsocial.com" },
-  party: { to: "party@millsmodernsocial.com" },
+  party: { to: "events@millsmodernsocial.com" }, // there is no party@ mailbox
   careers: { to: "work-mms@millsmodernsocial.com" },
 };
 

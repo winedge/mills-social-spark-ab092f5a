@@ -74,8 +74,7 @@ function ContactPage() {
       label: "Email",
       value: [
         `General: ${contact?.email ?? "info@millsmodernsocial.com"}`,
-        "Parties: party@millsmodernsocial.com",
-        "Events: events@millsmodernsocial.com",
+        "Parties & events: events@millsmodernsocial.com",
         "Play: play@millsmodernsocial.com",
         "Work: work-mms@millsmodernsocial.com",
       ].join("\n"),
