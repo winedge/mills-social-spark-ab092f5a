@@ -9,6 +9,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { supabase } from "@/integrations/supabase/client";
 import { useContactInfo } from "@/lib/content";
+import { CallLink, TextWithCallLink } from "@/components/call-link";
 import { openReservation } from "@/components/reservation-modal";
 import { submitInquiry } from "@/lib/inquiries.functions";
 
@@ -47,7 +48,7 @@ function ContactPage() {
     const { error } = await (supabase as any).from("contact_messages").insert(payload);
     if (error) {
       setStatus("idle");
-      setErr("Couldn't send your message. Please try again or give us a call.");
+      setErr("Couldn't send your message. Please try again or call us at " + BUSINESS.phone + ".");
       return;
     }
     try {
@@ -68,7 +69,7 @@ function ContactPage() {
       label: "Hours",
       value: `${contact?.hours_weekday ?? HOURS_SUMMARY[0]}\n${contact?.hours_weekend ?? HOURS_SUMMARY[1]}`,
     },
-    { icon: Phone, label: "Phone", value: contact?.phone || BUSINESS.phone },
+    { icon: Phone, label: "Phone", value: <CallLink phone={contact?.phone || undefined} /> },
     {
       icon: Mail,
       label: "Email",
@@ -123,7 +124,7 @@ function ContactPage() {
           <div className="border border-border bg-surface/40 p-8 md:p-10">
             <h2 className="font-display text-4xl uppercase mb-2">Send a message</h2>
             <p className="text-sm text-muted-foreground mb-8">
-              For a table today, call us at {BUSINESS.phone}.
+              For a table today, call us at <CallLink />.
             </p>
 
             {status === "done" ? (
@@ -141,7 +142,7 @@ function ContactPage() {
                     <input required name="name" className="contact-input" placeholder="Jane Doe" />
                   </ContactField>
                   <ContactField label="Phone">
-                    <input name="phone" type="tel" className="contact-input" placeholder="(602) 689-5361" />
+                    <input name="phone" type="tel" className="contact-input" placeholder="Your phone number" />
                   </ContactField>
                 </div>
                 <ContactField label="Email">
@@ -153,7 +154,7 @@ function ContactPage() {
                 <ContactField label="Message">
                   <textarea required name="message" rows={5} className="contact-input resize-none" placeholder="Tell us what you need…" />
                 </ContactField>
-                {err && <p className="text-sm text-red-500">{err}</p>}
+                {err && <p className="text-sm text-red-500"><TextWithCallLink text={err} /></p>}
                 <RequestNote />
                 <button
                   disabled={status === "busy"}

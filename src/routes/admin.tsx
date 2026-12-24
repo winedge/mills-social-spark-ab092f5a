@@ -1426,7 +1426,7 @@ function SettingsSection() {
               <MessageCircle className="size-3.5" /> Admin WhatsApp Number
             </span>
             <input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)}
-              placeholder="+14805550123" className="w-full bg-background border border-border h-11 px-3 text-sm focus:border-accent outline-none" />
+              placeholder="+1 and your number" className="w-full bg-background border border-border h-11 px-3 text-sm focus:border-accent outline-none" />
           </label>
           <p className="text-xs text-muted-foreground mt-2">
             Include country code. New bookings are sent here automatically from the server. Automatic delivery needs the WhatsApp API keys below to be configured; otherwise the WhatsApp button falls back to opening a pre-filled chat.

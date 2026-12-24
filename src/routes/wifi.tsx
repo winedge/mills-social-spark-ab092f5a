@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { CallLink } from "@/components/call-link";
 import { checkWifiAccess } from "@/lib/wifi-access.functions";
 import { getGuestPortalStatus, signInGuestWifi } from "@/lib/unifi-guest.functions";
 import { useServerFn } from "@tanstack/react-start";
@@ -86,7 +87,7 @@ function GuestWifiPage() {
         </nav>
         <div className="mx-auto flex w-full max-w-2xl flex-col items-center animate-slide-up">
           <img src={millsLogo.url} alt="Mill's Modern Social" className="mb-8 h-auto w-52 object-contain sm:w-60 lg:mb-16" />
-          <p className="mb-3 font-mono text-xs uppercase text-accent">83 E Broadway Rd · Tempe, AZ</p>
+          <p className="mb-3 font-mono text-xs uppercase text-accent">83 E Broadway Rd · Tempe, AZ · <CallLink className="whitespace-nowrap underline underline-offset-4" /></p>
           <h1 className="@container mx-auto w-full max-w-2xl font-wifi-display font-semibold uppercase leading-[1.1]">
             <span className="block whitespace-nowrap text-[28px] @min-[340px]:text-4xl @min-[460px]:text-5xl @min-[560px]:text-6xl">Good times.</span>
             <span className="block whitespace-nowrap text-[28px] @min-[340px]:text-4xl @min-[460px]:text-5xl @min-[560px]:text-6xl">Great connection.</span>
@@ -149,7 +150,7 @@ function GuestWifiPage() {
 
             <label className="block space-y-2">
               <span className="text-sm font-semibold">Mobile number <span className="font-normal text-muted-foreground">(optional)</span></span>
-              <input type="tel" name="phone" autoComplete="tel" inputMode="tel" maxLength={20} pattern="\+?[0-9 ()\-]{7,20}" placeholder="(480) 555 0123" className="h-12 w-full rounded-md border border-input bg-background px-4 text-base text-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-ring" />
+              <input type="tel" name="phone" autoComplete="tel" inputMode="tel" maxLength={20} pattern="\+?[0-9 ()\-]{7,20}" placeholder="Your mobile number" className="h-12 w-full rounded-md border border-input bg-background px-4 text-base text-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-ring" />
             </label>
 
             <fieldset className="space-y-2">

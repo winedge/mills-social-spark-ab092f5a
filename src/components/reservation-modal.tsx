@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
+import { BUSINESS } from "@/lib/business-info";
+import { TextWithCallLink } from "@/components/call-link";
 import { trackTableRequest } from "@/lib/marketing";
 import { RequestNote } from "@/components/request-note";
 import { X, Calendar, Clock, Users, User, Mail, Phone, Check } from "lucide-react";
@@ -89,7 +91,7 @@ export function ReservationModal() {
     } catch (err) {
       console.error(err);
       setStatus("idle");
-      setError("Couldn't send your request. Please call us or try again.");
+      setError("Couldn't send your request. Please try again or call us at " + BUSINESS.phone + ".");
     }
   };
 
@@ -184,7 +186,7 @@ export function ReservationModal() {
                     required
                     name="phone"
                     type="tel"
-                    placeholder="(602) 689-5361"
+                    placeholder="Your phone number"
                     className="input-base"
                   />
                 </Field>
@@ -238,7 +240,7 @@ export function ReservationModal() {
 
               {error && (
                 <p className="text-sm text-red-500 font-mono uppercase tracking-wider text-center">
-                  {error}
+                  <TextWithCallLink text={error} />
                 </p>
               )}
 

@@ -312,7 +312,7 @@ function CareersPage() {
                             required 
                             name="phone"
                             className="w-full bg-background border border-border p-3 outline-none focus:border-accent transition-colors" 
-                            placeholder="(555) 000-0000"
+                            placeholder="Your phone number"
                           />
                         </div>
                         <div className="space-y-2">
@@ -463,7 +463,7 @@ function CareersPage() {
                       required 
                       name="phone"
                       className="w-full bg-background border border-border p-3 outline-none focus:border-accent transition-colors" 
-                      placeholder="(555) 000-0000"
+                      placeholder="Your phone number"
                     />
                   </div>
                   <div className="space-y-2">

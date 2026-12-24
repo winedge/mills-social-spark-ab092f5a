@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Check, Loader2 } from "lucide-react";
 import { z } from "zod";
+import { TextWithCallLink } from "@/components/call-link";
 import { RequestNote } from "@/components/request-note";
 import { BUSINESS } from "@/lib/business-info";
 import { trackLead } from "@/lib/marketing";
@@ -131,7 +132,7 @@ export function QuoteForm({
       <Field label="Notes (optional)" className="md:col-span-2">
         <textarea name="notes" rows={4} maxLength={1000} className={`${input} h-auto resize-none py-2`} />
       </Field>
-      {error && <p role="alert" className="text-sm text-red-400 md:col-span-2">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-400 md:col-span-2"><TextWithCallLink text={error} /></p>}
       <div className="flex flex-col gap-4 md:col-span-2 md:flex-row md:items-center md:justify-between">
         <RequestNote className="max-w-sm" />
         <button

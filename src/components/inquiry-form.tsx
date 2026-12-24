@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Loader2, Check, Send } from "lucide-react";
+import { BUSINESS } from "@/lib/business-info";
+import { TextWithCallLink } from "@/components/call-link";
 import { submitInquiry } from "@/lib/inquiries.functions";
 import { trackLead } from "@/lib/marketing";
 import { RequestNote } from "@/components/request-note";
@@ -55,7 +57,7 @@ export function InquiryForm({
       setStatus("done");
     } catch {
       setStatus("idle");
-      setErr("Couldn't send that. Please try again or give us a call.");
+      setErr("Couldn't send that. Please try again or call us at " + BUSINESS.phone + ".");
     }
   };
 
@@ -80,7 +82,7 @@ export function InquiryForm({
                 <input required name="name" className="inq-input" placeholder="Jane Doe" />
               </Field>
               <Field label="Phone">
-                <input name="phone" type="tel" className="inq-input" placeholder="(602) 689-5361" />
+                <input name="phone" type="tel" className="inq-input" placeholder="Your phone number" />
               </Field>
             </div>
             <Field label="Email">
@@ -110,7 +112,7 @@ export function InquiryForm({
             <Field label="Details">
               <textarea required name="message" rows={5} className="inq-input resize-none" placeholder={messagePlaceholder} />
             </Field>
-            {err && <p className="text-sm text-red-500">{err}</p>}
+            {err && <p className="text-sm text-red-500"><TextWithCallLink text={err} /></p>}
             <RequestNote />
             <button
               disabled={status === "busy"}

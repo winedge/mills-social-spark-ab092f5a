@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Beer, Briefcase, Cake, GraduationCap, Handshake, Sparkles } from "lucide-react";
+import { CallLink } from "@/components/call-link";
 import { CorporateEvents } from "@/components/corporate-events";
 import LightRays from "@/components/LightRays";
 import { QuoteForm } from "@/components/quote-form";
@@ -8,7 +9,7 @@ import { ShortsShowcase } from "@/components/shorts-showcase";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import concertImg from "@/assets/party-concert.jpg";
-import { BUSINESS, WEEKLY_EVENTS } from "@/lib/business-info";
+import { WEEKLY_EVENTS } from "@/lib/business-info";
 import { usePartySpaces } from "@/lib/content";
 import { mergeSpaces, PARTY_FAQS, spaceOption, type PartySpace } from "@/lib/party";
 import { pageHead } from "@/lib/seo";
@@ -159,7 +160,7 @@ function PartyPage() {
           </h2>
           <p className="mt-4 mb-10 max-w-2xl text-lg text-foreground/80">
             Tell us about your event, or call us at{" "}
-            <a href={`tel:${BUSINESS.phoneTel}`} className="text-accent underline underline-offset-4">{BUSINESS.phone}</a>.
+            <CallLink />.
           </p>
           <QuoteForm spaces={spaces} space={space} onSpaceChange={setSpace} />
         </div>

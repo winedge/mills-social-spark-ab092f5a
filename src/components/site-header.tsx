@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { CallLink } from "@/components/call-link";
 import { BUSINESS, realLink, WEEKLY_EVENTS } from "@/lib/business-info";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -254,6 +255,9 @@ export function SiteHeader({
             </div>
             <p className="font-mono text-[10px] text-muted-foreground text-center uppercase tracking-widest">
               83 E Broadway Rd · Tempe, AZ
+            </p>
+            <p className="text-center">
+              <CallLink className="inline-block py-2 text-base font-bold text-accent" />
             </p>
           </div>
         </div>

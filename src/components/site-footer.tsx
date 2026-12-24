@@ -7,6 +7,7 @@ import { trackSignup } from "@/lib/marketing";
 import { notifyNewsletterSignup } from "@/lib/notify.functions";
 import { RequestNote } from "@/components/request-note";
 import { useContactInfo } from "@/lib/content";
+import { CallLink } from "@/components/call-link";
 
 function NewsletterForm() {
   const [status, setStatus] = useState<"idle" | "busy" | "done" | "error">("idle");
@@ -86,9 +87,7 @@ export function SiteFooter() {
             <p className="text-muted-foreground">{contact?.hours_weekday ?? HOURS_SUMMARY[0]}</p>
             <p className="text-muted-foreground">{contact?.hours_weekend ?? HOURS_SUMMARY[1]}</p>
             <p className="text-muted-foreground pt-3">
-              <a href={`tel:${BUSINESS.phoneTel}`} className="hover:text-accent">
-                {contact?.phone || BUSINESS.phone}
-              </a>
+              <CallLink phone={contact?.phone || undefined} className="hover:text-accent" />
             </p>
             <div className="text-muted-foreground space-y-1">
               <p>

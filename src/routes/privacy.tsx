@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { CallLink } from "@/components/call-link";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { BUSINESS } from "@/lib/business-info";
@@ -87,7 +88,7 @@ function PrivacyPage() {
         <Section title="Contact">
           <p>
             {BUSINESS.name}, {BUSINESS.address}. Phone{" "}
-            <a href={`tel:${BUSINESS.phoneTel}`} className="text-accent underline underline-offset-4">{BUSINESS.phone}</a>, email {email}.
+            <CallLink />, email {email}.
           </p>
         </Section>
       </main>

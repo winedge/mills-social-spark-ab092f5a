@@ -59,6 +59,12 @@ export function isOpenAt(date: Date): boolean {
   return !!yesterday && yesterday[1] > 24 && minutes < (yesterday[1] - 24) * 60;
 }
 
+/** Tap-to-call link for a US number however it is written, always with the country code. */
+export function telHref(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  return `tel:+${digits.length === 10 ? `1${digits}` : digits}`;
+}
+
 /** A usable web link, or null for blanks and "#" placeholders, so no icon opens nothing. */
 export function realLink(url: string | null | undefined): string | null {
   const v = (url ?? "").trim();
