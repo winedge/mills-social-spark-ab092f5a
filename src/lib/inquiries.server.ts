@@ -1,6 +1,7 @@
 import { supabase } from "../integrations/supabase/client";
 import { supabaseAdmin } from "../integrations/supabase/client.server";
 import { sendGuestConfirmation, sendRoutedEmail } from "./mail.server";
+import { inquiryEmail } from "./staff-emails";
 
 export type InquiryKind = "contact" | "events" | "play";
 
@@ -31,7 +32,6 @@ async function getAdminWhatsApp(): Promise<string> {
 }
 
 export async function notifyInquiry(p: InquiryPayload) {
-  const subject = `📥 New ${LABEL[p.kind]}: ${p.name}`;
   const body = [
     `New ${LABEL[p.kind].toLowerCase()} received.`,
     ``,
@@ -47,7 +47,7 @@ export async function notifyInquiry(p: InquiryPayload) {
     .join("\n");
 
   await Promise.all([
-    sendRoutedEmail(p.kind, subject, body, { replyTo: p.email }),
+    sendRoutedEmail(p.kind, inquiryEmail(p), { replyTo: p.email }),
     sendGuestConfirmation(p.kind, p.email, { date: p.eventDate, guests: p.guests }),
   ]);
 

@@ -1,7 +1,8 @@
 import { connect } from "node:tls";
+import { EMAIL_LOGO } from "./email-logo";
 
 export type SmtpConfig = { host: string; port: number; user: string; pass: string; from: string };
-export type Mail = { to: string; bcc?: string[]; replyTo?: string; subject: string; text: string };
+export type Mail = { to: string; bcc?: string[]; replyTo?: string; subject: string; text: string; /** Shown instead of the text where supported; may use the logo as "cid:logo". */ html?: string };
 
 /** Settings from the server environment, or null when no mailbox has been set up. */
 export function smtpConfig(env: Record<string, string | undefined> = process.env): SmtpConfig | null {
@@ -33,7 +34,15 @@ const encodedWord = (v: string) => {
   return parts.join("\r\n ");
 };
 
+const part = (type: string, body: string, ...headers: string[]) =>
+  [`Content-Type: ${type}`, "Content-Transfer-Encoding: base64", ...headers, "", wrap(body)].join("\r\n");
+const multipart = (kind: string, parts: string[]) => {
+  const edge = `=_${crypto.randomUUID()}`;
+  return [`Content-Type: multipart/${kind}; boundary="${edge}"`, "", ...parts.map((p) => `--${edge}\r\n${p}`), `--${edge}--`].join("\r\n");
+};
+
 export function buildMessage(from: string, mail: Mail, now = new Date()): string {
+  const text = part("text/plain; charset=utf-8", b64(mail.text));
   return [
     `From: ${encodedWord("Mill's Modern Social")} <${address(from)}>`,
     `To: <${address(mail.to)}>`,
@@ -42,10 +51,15 @@ export function buildMessage(from: string, mail: Mail, now = new Date()): string
     `Date: ${now.toUTCString().replace("GMT", "+0000")}`,
     `Message-ID: <${crypto.randomUUID()}@${from.split("@")[1]}>`,
     "MIME-Version: 1.0",
-    "Content-Type: text/plain; charset=utf-8",
-    "Content-Transfer-Encoding: base64",
-    "",
-    wrap(b64(mail.text)),
+    mail.html
+      ? multipart("alternative", [
+          text,
+          multipart("related", [
+            part("text/html; charset=utf-8", b64(mail.html)),
+            part('image/png; name="logo.png"', EMAIL_LOGO.base64, "Content-ID: <logo>", 'Content-Disposition: inline; filename="logo.png"'),
+          ]),
+        ])
+      : text,
   ].join("\r\n");
 }
 

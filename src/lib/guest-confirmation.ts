@@ -1,5 +1,18 @@
 import { BUSINESS, REQUEST_NOTE } from "./business-info";
+import { emailLink, niceDate, niceTime, type EmailContent } from "./email-template";
 import type { MailRoute } from "./mail-routes";
+
+type GuestCopy = { subject: string; eyebrow: string; title: string; intro: string; button?: [label: string, path: string] };
+
+const COPY: Record<MailRoute, GuestCopy> = {
+  table: { subject: "We got your table request", eyebrow: "Table request", title: "We got your table request", intro: `Thanks for choosing Mill's. ${REQUEST_NOTE}`, button: ["See the menu", "/menu"] },
+  party: { subject: "We got your event request", eyebrow: "Party request", title: "We got your event request", intro: `Thanks for thinking of Mill's for your event. ${REQUEST_NOTE}`, button: ["See our spaces", "/party"] },
+  events: { subject: "We got your event inquiry", eyebrow: "Event inquiry", title: "We got your event inquiry", intro: `Thanks for getting in touch. ${REQUEST_NOTE}`, button: ["See upcoming events", "/events"] },
+  play: { subject: "We got your game floor request", eyebrow: "Game floor request", title: "We got your game floor request", intro: `Thanks for choosing Mill's. ${REQUEST_NOTE}`, button: ["See the game floor", "/play"] },
+  contact: { subject: "We got your message", eyebrow: "Contact", title: "We got your message", intro: "Thanks for getting in touch. Our team will reply within one business day.", button: ["Visit our website", "/"] },
+  careers: { subject: "We got your application", eyebrow: "Job application", title: "We got your application", intro: "Thanks for applying to join our team. We'll contact you if there is a match." },
+  newsletter: { subject: "You're on the list", eyebrow: "Newsletter", title: "You're on the list", intro: "Thanks for signing up for news from Mill's Modern Social.", button: ["See upcoming events", "/events"] },
+};
 
 /**
  * The email a guest gets after sending a form. It repeats only dates and
@@ -9,38 +22,29 @@ import type { MailRoute } from "./mail-routes";
 export function guestConfirmation(
   route: MailRoute,
   facts: { date?: string; time?: string; guests?: number } = {},
-): { subject: string; text: string } {
-  const details = [
-    /^\d{4}-\d{2}-\d{2}$/.test(facts.date ?? "") ? `Date: ${facts.date}` : "",
-    /^\d{2}:\d{2}/.test(facts.time ?? "") ? `Time: ${facts.time!.slice(0, 5)}` : "",
-    Number.isInteger(facts.guests) ? `Guests: ${facts.guests}` : "",
-  ].filter(Boolean);
-
-  const [subject, intro] = {
-    table: ["We got your table request", `Thanks for your table request. ${REQUEST_NOTE}`],
-    party: ["We got your event request", `Thanks for your event request. ${REQUEST_NOTE}`],
-    events: ["We got your event inquiry", `Thanks for your event inquiry. ${REQUEST_NOTE}`],
-    play: ["We got your game floor request", `Thanks for your game floor request. ${REQUEST_NOTE}`],
-    contact: ["We got your message", "Thanks for your message. Our team will reply within one business day."],
-    careers: ["We got your application", "Thanks for applying to join our team. We'll contact you if there is a match."],
-    newsletter: ["You're on the list", "Thanks for signing up for news from Mill's Modern Social. To stop these emails at any time, reply to this message and ask to be removed."],
-  }[route];
-
+): { subject: string; content: EmailContent } {
+  const copy = COPY[route];
   return {
-    subject: `${subject} - ${BUSINESS.name}`,
-    text: [
-      "Hi,",
-      "",
-      intro,
-      ...(details.length ? ["", ...details] : []),
-      "",
-      `Questions? Call ${BUSINESS.phone}.`,
-      "",
-      BUSINESS.name,
-      BUSINESS.address,
-      "",
-      "If you didn't send this, you can ignore this email.",
-    ].join("\n"),
+    subject: `${copy.subject} - ${BUSINESS.name}`,
+    content: {
+      eyebrow: copy.eyebrow,
+      title: copy.title,
+      preview: copy.intro,
+      intro: copy.intro,
+      rows: [
+        { label: "Date", value: niceDate(facts.date) },
+        { label: "Time", value: niceTime(facts.time) },
+        { label: route === "play" ? "Players" : "Guests", value: Number.isInteger(facts.guests) ? String(facts.guests) : "" },
+      ],
+      buttons: [
+        ...(copy.button ? [{ label: copy.button[0], href: emailLink(copy.button[1]) }] : []),
+        { label: `Call ${BUSINESS.phone}`, href: `tel:${BUSINESS.phoneTel}` },
+      ],
+      note:
+        route === "newsletter"
+          ? "To stop these emails at any time, reply and ask to be removed. If you didn't sign up, you can ignore this email."
+          : "If you didn't send this request, you can ignore this email.",
+    },
   };
 }
 

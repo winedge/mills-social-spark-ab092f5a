@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { sendGuestConfirmation, sendRoutedEmail } from "./mail.server";
+import { partyEmail, tableEmail } from "./staff-emails";
 import {
   formatReservationMessage,
   formatSpaceMessage,
@@ -96,22 +97,7 @@ export async function notifyTable(r: TableBooking): Promise<NotifyResult> {
   const [adminSent, customerSent] = await Promise.all([
     adminNumber ? sendWhatsApp(adminNumber, formatReservationMessage(r), true) : Promise.resolve(false),
     sendWhatsApp(r.phone, formatTableReceived(r)),
-    sendRoutedEmail(
-      "table",
-      `🍽️ New Table Request: ${r.name}`,
-      [
-        "New table request received.",
-        "",
-        `Name: ${r.name}`,
-        `Email: ${r.email}`,
-        `Phone: ${r.phone}`,
-        `Date: ${r.date}`,
-        `Time: ${r.time}`,
-        `Guests: ${r.party_size}`,
-        r.special_requests ? `Special requests: ${r.special_requests}` : "",
-      ].filter(Boolean).join("\n"),
-      { replyTo: r.email },
-    ),
+    sendRoutedEmail("table", tableEmail(r), { replyTo: r.email }),
     sendGuestConfirmation("table", r.email, { date: r.date, time: r.time, guests: r.party_size }),
   ]);
   return { adminSent, customerSent };
@@ -123,24 +109,7 @@ export async function notifySpace(r: SpaceBooking): Promise<NotifyResult> {
     adminNumber ? sendWhatsApp(adminNumber, formatSpaceMessage(r), true) : Promise.resolve(false),
     sendWhatsApp(r.phone, formatSpaceConfirmation(r)),
   ]);
-  await sendRoutedEmail(
-    "party",
-    `🎉 New Party Request: ${r.name}`,
-    [
-      `New party / space request received.`,
-      ``,
-      `Name: ${r.name}`,
-      `Email: ${r.email}`,
-      `Phone: ${r.phone}`,
-      `Preferred date: ${r.event_date}`,
-      `Guests: ${r.party_size}`,
-      `Space: ${r.space}`,
-      r.message ? `Message: ${r.message}` : "",
-    ]
-      .filter(Boolean)
-      .join("\n"),
-    { replyTo: r.email },
-  );
+  await sendRoutedEmail("party", partyEmail(r), { replyTo: r.email });
   await sendGuestConfirmation("party", r.email, { date: r.event_date, guests: r.party_size });
   return { adminSent, customerSent };
 }

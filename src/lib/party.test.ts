@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { composeQuoteMessage, mergeSpaces, PARTY_SPACES, spaceOption } from "./party";
+import { composeQuoteMessage, mergeSpaces, PARTY_SPACES, parseQuoteMessage, spaceOption } from "./party";
 
 test("quote details become one readable line each, blanks left out", () => {
   assert.equal(
@@ -9,6 +9,15 @@ test("quote details become one readable line each, blanks left out", () => {
     "Company: Acme\nEvent type: Team dinners\nTime: 18:00 to 21:00\nFood and drinks: Wings, Sliders\nNotes: Quiet corner",
   );
   assert.equal(composeQuoteMessage({}), "");
+});
+
+test("quote details can be read back, and notes keep their own lines", () => {
+  const message = composeQuoteMessage({ company: "Acme: West", startTime: "18:00", notes: "One\nCompany: not a detail" });
+  assert.deepEqual(parseQuoteMessage(message), {
+    details: [{ label: "Company", value: "Acme: West" }, { label: "Time", value: "18:00" }],
+    notes: "One\nCompany: not a detail",
+  });
+  assert.deepEqual(parseQuoteMessage(""), { details: [], notes: "" });
 });
 
 test("admin edits win over the built-in text, photos stay attached", () => {

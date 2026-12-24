@@ -43,8 +43,9 @@ export const notifyNewsletterSignup = createServerFn({ method: "POST" })
   .inputValidator((raw: unknown) => z.object({ email: z.string().email().max(255) }).parse(raw))
   .handler(async ({ data }) => {
     const { sendGuestConfirmation, sendRoutedEmail } = await import("./mail.server");
+    const { newsletterEmail } = await import("./staff-emails");
     await Promise.all([
-      sendRoutedEmail("newsletter", "📬 New email sign-up", `New email sign-up: ${data.email}`),
+      sendRoutedEmail("newsletter", newsletterEmail(data.email)),
       sendGuestConfirmation("newsletter", data.email),
     ]);
     return { success: true };

@@ -1,7 +1,9 @@
 import { supabaseAdmin } from "../integrations/supabase/client.server";
+import { renderEmail } from "./email-template";
 import { createThrottle, guestConfirmation } from "./guest-confirmation";
 import { resolveRecipients, type MailRoute } from "./mail-routes";
 import { sendSmtp, smtpConfig, type Mail } from "./smtp.server";
+import type { StaffEmail } from "./staff-emails";
 
 /**
  * Deliver one message. Uses the venue mailbox when SMTP_USER and SMTP_PASS are
@@ -43,12 +45,11 @@ async function deliver(label: string, mail: Mail): Promise<boolean> {
  */
 export async function sendRoutedEmail(
   route: MailRoute,
-  subject: string,
-  text: string,
+  { subject, content }: StaffEmail,
   { extraBcc = [], replyTo }: { extraBcc?: string[]; replyTo?: string } = {},
 ): Promise<boolean> {
   const { to, bcc } = resolveRecipients(route, extraBcc);
-  return deliver(`${route} -> ${to}`, { to, bcc, replyTo, subject, text });
+  return deliver(`${route} -> ${to}`, { to, bcc, replyTo, subject, ...renderEmail(content) });
 }
 
 const mayConfirm = createThrottle();
@@ -64,5 +65,6 @@ export async function sendGuestConfirmation(
     return false;
   }
   const { to: replyTo } = resolveRecipients(route);
-  return deliver(`${route} confirmation`, { to: email, replyTo, ...guestConfirmation(route, facts) });
+  const { subject, content } = guestConfirmation(route, facts);
+  return deliver(`${route} confirmation`, { to: email, replyTo, subject, ...renderEmail(content) });
 }

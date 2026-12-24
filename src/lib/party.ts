@@ -16,7 +16,7 @@ export type PartySpace = {
 export const PARTY_SPACES: PartySpace[] = [
   { name: "Bar Lounge", capacity: "Up to 60", goodFor: "After-work happy hours and team mixers.", photos: ["bar-lounge", "group-booth"] },
   { name: "Main Dining Room", capacity: "Up to 100", goodFor: "Company dinners and awards nights.", photos: ["main-dining", "dining-booths"] },
-  { name: "Flex Room", capacity: "Up to 100", goodFor: "Meetings, training and presentations.", photos: [] },
+  { name: "Flex Room", capacity: "Up to 100", goodFor: "Meetings, training and presentations.", photos: ["flex-room"] },
   { name: "Main Dining + Flex", capacity: "Up to 250", goodFor: "Holiday parties and large teams.", photos: ["tv-lounge", "dining-booths"] },
   {
     name: "Full Buyout",
@@ -86,4 +86,17 @@ export function composeQuoteMessage(x: QuoteExtras): string {
   ]
     .filter(Boolean)
     .join("\n");
+}
+
+/** The reverse of composeQuoteMessage, for laying the details out in an email. */
+export function parseQuoteMessage(message: string): { details: { label: string; value: string }[]; notes: string } {
+  const at = message.search(/^Notes: /m); // always last, and the only part that can run over several lines
+  const details = (at < 0 ? message : message.slice(0, at))
+    .split("\n")
+    .filter((l) => l.trim())
+    .map((l) => {
+      const i = l.indexOf(": ");
+      return i < 0 ? { label: "Details", value: l } : { label: l.slice(0, i), value: l.slice(i + 2) };
+    });
+  return { details, notes: at < 0 ? "" : message.slice(at + "Notes: ".length) };
 }

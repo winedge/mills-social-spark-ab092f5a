@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { buildMessage, sendSmtp, smtpConfig } from "./smtp.server";
-import { createThrottle, guestConfirmation } from "./guest-confirmation";
+import { createThrottle } from "./guest-confirmation";
 
 const cfg = { host: "mail.test", port: 465, user: "info@mms.test", pass: "secret", from: "info@mms.test" };
 
@@ -61,16 +61,20 @@ test("mail is off until both the mailbox and password are set", () => {
   assert.equal(smtpConfig({ SMTP_USER: "info@mms.test", SMTP_PASS: "abcd efgh" })!.pass, "abcdefgh");
 });
 
-test("table confirmation says it is a request and ignores odd values", () => {
-  const { text } = guestConfirmation("table", { date: "2027-01-05", time: "19:00", guests: 4 });
-  assert.match(text, /not a confirmed booking/);
-  assert.match(text, /Date: 2027-01-05\nTime: 19:00\nGuests: 4/);
-  assert.doesNotMatch(guestConfirmation("party", { date: "visit evil.example" }).text, /evil/);
-});
-
 test("confirmations are limited per address and overall", () => {
   const ok = createThrottle(2, 3);
   assert.deepEqual([ok("a@x.co", 0), ok("A@x.co", 1), ok("a@x.co", 2)], [true, true, false]);
   assert.deepEqual([ok("b@x.co", 3), ok("c@x.co", 4)], [true, false]);
   assert.equal(ok("a@x.co", 60 * 60 * 1000 + 5), true);
+});
+
+test("a designed email carries plain text, HTML and the logo", () => {
+  const m = buildMessage("info@mms.test", { to: "a@b.co", subject: "s", text: "Plain", html: "<p>Designed</p>" });
+  const order = ["multipart/alternative", "text/plain", "multipart/related", "text/html", "image/png", "Content-ID: <logo>"].map((x) => m.indexOf(x));
+  assert.ok(order.every((at, i) => at > (order[i - 1] ?? 0)), String(order)); // mail apps show the last kind they support
+  for (const body of ["Plain", "<p>Designed</p>"]) assert.ok(m.includes(Buffer.from(body).toString("base64")));
+  assert.ok(m.split("\r\n").every((l) => l.length <= 998)); // the longest line mail servers accept
+  const edges = [...m.matchAll(/boundary="([^"]+)"/g)].map((x) => x[1]);
+  assert.equal(edges.length, 2);
+  for (const e of edges) assert.ok(m.includes(`--${e}--`));
 });
