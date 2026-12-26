@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { StorageImage, useStorageUrl } from "@/components/storage-image";
+import { telHref } from "@/lib/business-info";
 import { heroVideoSource } from "@/lib/hero-video";
 import { AdminWifiSection } from "@/components/admin-wifi-section";
 import { AdminUnifiSettings } from "@/components/admin-unifi-settings";
@@ -1882,6 +1883,8 @@ function BookingTable<T extends { id: string; name: string; phone: string; email
       else if (res.fallbackUrl) {
         window.open(res.fallbackUrl, "_blank", "noopener,noreferrer");
         setMsg("Automatic sending isn't configured yet - opened WhatsApp instead.");
+      } else {
+        setMsg(`WhatsApp can't use ${r.phone} because its country code is missing or it is incomplete. Please email ${r.name} instead.`);
       }
     } catch (e: any) {
       setMsg(e?.message ?? "Couldn't send confirmation.");
@@ -2470,7 +2473,7 @@ function ApplicationsSection() {
                     <div className="font-medium text-foreground">{r.full_name}</div>
                     <div className="flex gap-3 mt-0.5">
                       <a href={`mailto:${r.email}`} className="text-[10px] text-muted-foreground hover:text-accent transition-colors">{r.email}</a>
-                      <a href={`tel:${r.phone}`} className="text-[10px] text-muted-foreground hover:text-accent transition-colors">{r.phone}</a>
+                      <a href={telHref(r.phone)} className="text-[10px] text-muted-foreground hover:text-accent transition-colors">{r.phone}</a>
                     </div>
                   </td>
                   <td className="px-4 py-3">

@@ -1,4 +1,5 @@
-import { emailLink, mailto, niceDate, niceTime, telLink, type EmailContent, type EmailRow } from "./email-template";
+import { telHref } from "./business-info";
+import { emailLink, mailto, niceDate, niceTime, type EmailContent, type EmailRow } from "./email-template";
 import { parseQuoteMessage } from "./party";
 
 /** The emails the team gets when a form comes in. Text only: sending happens in mail.server.ts. */
@@ -12,11 +13,11 @@ const REPLY_BY = "The website told them to expect a reply within one business da
 const personRows = (p: Person): EmailRow[] => [
   { label: "Name", value: p.name },
   { label: "Email", value: p.email, href: mailto(p.email) },
-  { label: "Phone", value: p.phone ?? "", href: telLink(p.phone ?? "") },
+  { label: "Phone", value: p.phone ?? "", href: telHref(p.phone ?? "") },
 ];
 const personButtons = (p: Person) => [
   { label: "Reply by email", href: mailto(p.email) },
-  ...(p.phone ? [{ label: `Call ${p.phone}`, href: telLink(p.phone) }] : []),
+  ...(p.phone ? [{ label: `Call ${p.phone}`, href: telHref(p.phone) }] : []),
 ];
 const count = (n: number | undefined, one: string, many = `${one}s`) => (n ? `${n} ${n === 1 ? one : many}` : "");
 const list = (...parts: string[]) => parts.filter(Boolean).join(", ");

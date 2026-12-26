@@ -39,7 +39,6 @@ export function niceTime(v?: string | null): string {
 }
 
 export const mailto = (email: string) => `mailto:${encodeURIComponent(email.trim()).replace("%40", "@")}`;
-export const telLink = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 
 /** Everything a visitor typed goes through this, so it can only ever show as text. */
 const esc = (v: string) =>

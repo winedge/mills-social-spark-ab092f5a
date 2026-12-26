@@ -59,10 +59,24 @@ export function isOpenAt(date: Date): boolean {
   return !!yesterday && yesterday[1] > 24 && minutes < (yesterday[1] - 24) * 60;
 }
 
-/** Tap-to-call link for a US number however it is written, always with the country code. */
+/**
+ * A phone number as digits with its country code, as WhatsApp and dialers need
+ * it. Guests rarely type the code, so a plain 10-digit number is taken as US.
+ * Returns "" when the number can't be completed safely (too short, or a foreign
+ * number typed without its country code).
+ */
+export function fullPhoneDigits(phone: string | null | undefined): string {
+  const typed = (phone ?? "").trim();
+  const digits = typed.replace(/\D/g, "").replace(/^(011|00)/, "");
+  if (digits.length < 10 || digits.length > 15 || digits.startsWith("0")) return "";
+  const hasCode = typed.startsWith("+") || /^(011|00)/.test(typed);
+  return digits.length === 10 && !hasCode ? `1${digits}` : digits;
+}
+
+/** Tap-to-call link. A number that can't be completed is dialled exactly as typed. */
 export function telHref(phone: string): string {
-  const digits = phone.replace(/\D/g, "");
-  return `tel:+${digits.length === 10 ? `1${digits}` : digits}`;
+  const full = fullPhoneDigits(phone);
+  return full ? `tel:+${full}` : `tel:${phone.replace(/[^\d+]/g, "")}`;
 }
 
 /** A usable web link, or null for blanks and "#" placeholders, so no icon opens nothing. */

@@ -1,5 +1,8 @@
+import { fullPhoneDigits } from "./business-info";
+
+/** Opens a chat with the message ready to send, or "" if the number is incomplete. */
 export function buildWhatsAppUrl(number: string, message: string): string {
-  const digits = number.replace(/[^\d]/g, "");
+  const digits = fullPhoneDigits(number);
   if (!digits) return "";
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }

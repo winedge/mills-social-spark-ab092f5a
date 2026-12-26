@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { fullPhoneDigits } from "./business-info";
 import { sendGuestConfirmation, sendRoutedEmail } from "./mail.server";
 import { partyEmail, tableEmail } from "./staff-emails";
 import {
@@ -32,7 +33,7 @@ async function getAdminNumber(): Promise<string> {
 async function sendViaCloudApi(to: string, body: string): Promise<boolean> {
   const token = process.env.WHATSAPP_TOKEN;
   const phoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
-  const num = digits(to);
+  const num = fullPhoneDigits(to);
   if (!token || !phoneId || !num) return false;
   try {
     const res = await fetch(`https://graph.facebook.com/v21.0/${phoneId}/messages`, {
@@ -66,7 +67,7 @@ async function sendViaCloudApi(to: string, body: string): Promise<boolean> {
  */
 async function sendViaCallMeBot(to: string, body: string): Promise<boolean> {
   const key = process.env.CALLMEBOT_API_KEY;
-  const num = digits(to);
+  const num = fullPhoneDigits(to);
   if (!key || !num) return false;
   try {
     const url = `https://api.callmebot.com/whatsapp.php?phone=%2B${num}&text=${encodeURIComponent(
