@@ -1,11 +1,14 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "@tanstack/react-router";
 import { Beer, X, Trophy, Copy, Check, RotateCcw, Volume2, VolumeX, Target, Flame, Wind } from "lucide-react";
 import { makePong, makeCups, launchVector, predictAim, type PongState } from "./beer-pong-logic";
 import { sfx } from "./beer-pong-audio";
 import { haptics } from "./haptics";
+import { RackingCups } from "./beer-pong-loading";
 
-const BeerPongScene = lazy(() => import("./beer-pong-3d"));
+const loadScene = () => import("./beer-pong-3d");
+const BeerPongScene = lazy(loadScene);
 
 const STORAGE_KEY = "mms-beer-pong-reward";
 const TOTAL_SHOTS = 10;
@@ -24,6 +27,19 @@ const MISS_LINES = ["Close!", "Almost!", "So close...", "Rim job!", "Next one."]
 export function BeerPong() {
   const [open, setOpen] = useState(false);
   const [best, setBest] = useState<number | null>(null);
+  const section = useRef<HTMLElement>(null);
+
+  /* fetch the 3D engine once the section is on screen, so Play opens quickly */
+  useEffect(() => {
+    if (!section.current) return;
+    const io = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      io.disconnect();
+      loadScene().catch(() => {}); // tried again when Play is tapped
+    });
+    io.observe(section.current);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -31,7 +47,7 @@ export function BeerPong() {
   }, []);
 
   return (
-    <section id="beer-pong" className="relative border-b border-border bg-surface/40 py-16 md:py-24 overflow-hidden">
+    <section ref={section} id="beer-pong" className="relative border-b border-border bg-surface/40 py-16 md:py-24 overflow-hidden">
       <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_50%_0%,rgba(56,189,248,0.10),transparent_60%)]" />
       <div className="relative max-w-7xl mx-auto px-6">
         <div className="grid md:grid-cols-2 gap-10 items-center">
@@ -120,7 +136,7 @@ function PongGame({ onClose }: { onClose: (score: number | null) => void }) {
   const [toast, setToast] = useState<{ text: string; good: boolean } | null>(null);
   const [sinkFx, setSinkFx] = useState<{ id: number; points: number; combo: number } | null>(null);
   const [charging, setCharging] = useState(false);
-  const [power, setPower] = useState(0);
+  const powerBar = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
   const [muted, setMuted] = useState(false);
   const [showSinkMix, setShowSinkMix] = useState(false);
@@ -128,7 +144,8 @@ function PongGame({ onClose }: { onClose: (score: number | null) => void }) {
   const [flash, setFlash] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [windUI, setWindUI] = useState(0);
-  const [aimClose, setAimClose] = useState(0);
+  /* 0 = off, 1 = close, 2 = on target */
+  const [aimTier, setAimTier] = useState(0);
   const lockedRef = useRef(false);
   const start = useRef<{ x: number; y: number } | null>(null);
   const startedAt = useRef(Date.now());
@@ -197,12 +214,14 @@ function PongGame({ onClose }: { onClose: (score: number | null) => void }) {
       finish();
     };
     document.body.style.overflow = "hidden";
-    const timer = setInterval(() => setElapsed(Math.floor((Date.now() - startedAt.current) / 1000)), 500);
     return () => {
       document.body.style.overflow = "";
-      clearInterval(timer);
     };
   }, [finish, escalate]);
+
+  useEffect(() => {
+    if (over) setElapsed(Math.floor((Date.now() - startedAt.current) / 1000));
+  }, [over]);
 
   useEffect(() => {
     if (!toast) return;
@@ -223,6 +242,10 @@ function PongGame({ onClose }: { onClose: (score: number | null) => void }) {
   }, [sinkFx]);
 
 
+  const showPower = (p: number) => {
+    if (powerBar.current) powerBar.current.style.transform = `scaleY(${p})`;
+  };
+
   const pointer = {
     onPointerDown: (e: React.PointerEvent) => {
       if (over || stateRef.current.flying) return;
@@ -241,7 +264,8 @@ function PongGame({ onClose }: { onClose: (score: number | null) => void }) {
       const a = Math.max(-1, Math.min(1, dx / 160));
       stateRef.current.power = p;
       stateRef.current.aim = a;
-      setPower(p);
+      /* straight to the page: re-rendering on every finger movement is slow */
+      showPower(p);
 
       /* aim-assist: guide the throw with proximity-scaled vibration */
       const pred = predictAim(stateRef.current);
@@ -250,7 +274,7 @@ function PongGame({ onClose }: { onClose: (score: number | null) => void }) {
       if (locked && !lockedRef.current) haptics.aimLock();
       else if (!locked) haptics.aimCue(close);
       lockedRef.current = locked;
-      setAimClose(close);
+      setAimTier(locked ? 2 : close > 0.35 ? 1 : 0);
     },
     onPointerUp: () => {
       if (!start.current) return;
@@ -269,9 +293,9 @@ function PongGame({ onClose }: { onClose: (score: number | null) => void }) {
         haptics.play("light");
       }
       s.power = 0;
-      setPower(0);
+      showPower(0);
       lockedRef.current = false;
-      setAimClose(0);
+      setAimTier(0);
     },
   };
 
@@ -306,15 +330,22 @@ function PongGame({ onClose }: { onClose: (score: number | null) => void }) {
   const accuracy = shots ? Math.round((sunk / shots) * 100) : 0;
   const left = 10 - sunk;
 
-  return (
-    <div className="fixed inset-0 z-[95] bg-black select-none">
+  /* the game covers the page, so stop the browser animating what's behind it */
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const behind = [...document.body.children].filter(
+      (el): el is HTMLElement => el instanceof HTMLElement && el !== root.current,
+    );
+    const before = behind.map((el) => el.style.visibility);
+    behind.forEach((el) => (el.style.visibility = "hidden"));
+    return () => behind.forEach((el, i) => (el.style.visibility = before[i]));
+  }, []);
+
+  return createPortal(
+    <div ref={root} className="fixed inset-0 z-[95] bg-black font-body text-foreground select-none">
       <Suspense
         fallback={
-          <div className="absolute inset-0 grid place-items-center">
-            <span className="font-mono text-[11px] uppercase tracking-widest text-accent animate-pulse">
-              Racking cups...
-            </span>
-          </div>
+          <RackingCups />
         }
       >
         <BeerPongScene state={stateRef.current} />
@@ -431,17 +462,17 @@ function PongGame({ onClose }: { onClose: (score: number | null) => void }) {
             </span>
           </div>
         )}
-        {charging && aimClose > 0.35 && (
+        {charging && aimTier > 0 && (
           <div
             className={`flex items-center gap-1.5 rounded-full border px-3 py-1 transition-colors ${
-              aimClose > 0.88 ? "border-accent bg-[#0d2f42]/90" : "border-white/20 bg-[#14181f]/80"
+              aimTier === 2 ? "border-accent bg-[#0d2f42]/90" : "border-white/20 bg-[#14181f]/80"
             }`}
           >
-            <Target className={`size-3 ${aimClose > 0.88 ? "text-accent" : "text-white/60"}`} />
+            <Target className={`size-3 ${aimTier === 2 ? "text-accent" : "text-white/60"}`} />
             <span
-              className={`font-mono text-[9px] uppercase tracking-widest ${aimClose > 0.88 ? "text-accent" : "text-white/60"}`}
+              className={`font-mono text-[9px] uppercase tracking-widest ${aimTier === 2 ? "text-accent" : "text-white/60"}`}
             >
-              {aimClose > 0.88 ? "On target" : "Close"}
+              {aimTier === 2 ? "On target" : "Close"}
             </span>
           </div>
         )}
@@ -454,8 +485,9 @@ function PongGame({ onClose }: { onClose: (score: number | null) => void }) {
         style={{ opacity: charging ? 1 : 0, transform: `scaleY(${charging ? 1 : 0.85})` }}
       >
         <div
-          className="absolute bottom-0 inset-x-0 rounded-full bg-gradient-to-t from-accent/70 to-accent transition-[height] duration-75"
-          style={{ height: `${power * 100}%`, boxShadow: `0 0 ${8 + power * 26}px rgba(56,189,248,${0.35 + power * 0.6})` }}
+          ref={powerBar}
+          className="absolute inset-0 origin-bottom rounded-full bg-gradient-to-t from-accent/70 to-accent shadow-[0_0_20px_rgba(56,189,248,0.7)]"
+          style={{ transform: "scaleY(0)" }}
         />
       </div>
 
@@ -585,7 +617,8 @@ function PongGame({ onClose }: { onClose: (score: number | null) => void }) {
         @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
         @keyframes fadeInUp { from { opacity: 0; transform: translateY(14px) scale(0.94) } to { opacity: 1; transform: none } }
       `}</style>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

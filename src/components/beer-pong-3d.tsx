@@ -1,9 +1,9 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment } from "@react-three/drei";
 import { EffectComposer, Bloom, Vignette } from "@react-three/postprocessing";
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, type ComponentRef } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import * as THREE from "three";
 import { sfx, SINK_TIMELINE } from "./beer-pong-audio";
+import { RackingCups } from "./beer-pong-loading";
 import {
   BALL_HOME,
   BALL_R,
@@ -16,6 +16,7 @@ import {
   RACK_Z,
   launchVector,
   spawnSplash,
+  type Cup,
   type PongState,
 } from "./beer-pong-logic";
 
@@ -25,10 +26,13 @@ import {
  *    hiding one makes the graphics card rebuild every material, which froze the
  *    game for seconds each time a cup went down.
  *  - No material may redraw the scene (reflections, transmission).
- *  - Everything that appears later is drawn invisibly for the first few frames,
- *    so its material is ready before it is needed.
+ *  - Repeated things (cups, crowd, aim dots) are drawn as one instanced mesh per
+ *    part, which is what keeps slow phones fast.
+ *  - Warmup prepares every material, hidden ones included, before the first frame.
  */
-const WARM_FRAMES = 4;
+
+/** Hidden instances are drawn at zero size. */
+const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
 
 /* ------------------------------------------------------------------ */
 /*  Cups                                                               */
@@ -36,255 +40,227 @@ const WARM_FRAMES = 4;
 
 const TIP_REST = Math.PI / 2; /* fully on its side */
 
-function Cup({ state, index }: { state: PongState; index: number }) {
-  const g = useRef<THREE.Group>(null);
-  const beerMat = useRef<THREE.MeshPhysicalMaterial>(null);
-  const surfaceMat = useRef<THREE.MeshPhysicalMaterial>(null);
+/** Moves one cup's animation on by a frame. */
+function stepCup(cup: Cup, dt: number) {
+  /* beer level: eases up towards the target each time a ball lands */
+  const diff = cup.levelTarget - cup.level;
+  cup.level += diff * Math.min(1, dt * 7.5);
+  if (Math.abs(diff) > 0.004) {
+    /* rising liquid ripples the surface */
+    cup.wobble = Math.max(cup.wobble, Math.min(0.12, Math.abs(diff) * 0.5));
+  }
+  if (cup.overflow > 0) cup.overflow = Math.max(0, cup.overflow - dt * 0.85);
+
+  /* rim wobble decay */
+  cup.wobblePhase += dt * 22;
+  cup.wobble *= Math.exp(-dt * 4.5);
+
+  /* the flash timer also runs for a cup that survived the hit */
+  if (!cup.alive || cup.sinkT >= 0) cup.sinkT += dt;
+  if (cup.alive) return;
+
+  /* stage 1 (0 - 0.22s): the cup just shudders from the impact       */
+  /* stage 2: gravity torque tips it over, it skids and yaws          */
+  if (cup.sinkT > 0.22) {
+    /* torque grows as the centre of mass passes over the rim edge */
+    cup.tipVel += (5.5 + Math.sin(cup.tip * TIP_REST) * 9) * dt;
+    cup.tip = Math.min(1, cup.tip + (cup.tipVel * dt) / TIP_REST);
+    cup.slide += cup.tipVel * dt * 0.018;
+    cup.spinY += cup.tipVel * dt * 0.12 * cup.tipDir;
+    if (cup.tip >= 1) {
+      if (!cup.landed) {
+        cup.landed = true;
+        sfx.clink(Math.min(1, cup.tipVel * 0.35));
+        cup.wobble = 0.07;
+        cup.wobblePhase = 0;
+      }
+      /* settle: small bounce of the rim against the wood */
+      cup.tipVel *= Math.exp(-dt * 9);
+    }
+  }
+  /* stage 3: once it has come to rest, fade the cup out of play */
+  if (cup.landed) cup.fade = Math.max(0, cup.fade - dt * 0.85);
+}
+
+/** Where a cup stands, including its wobble, tip-over and slide. */
+function poseCup(cup: Cup, o: THREE.Object3D) {
+  const w = cup.wobble * Math.sin(cup.wobblePhase);
+  const tipAngle = cup.tip * TIP_REST;
+  o.rotation.set(
+    w * 0.25 + Math.sin(cup.spinY) * tipAngle * 0.25,
+    cup.spinY,
+    w * 0.5 + tipAngle * cup.tipDir,
+  );
+  /* the cup pivots on its rim, so it drops and slides as it falls */
+  o.position.set(
+    cup.x + cup.slide * cup.tipDir,
+    cup.alive ? 0 : -Math.sin(tipAngle) * CUP_R * 0.22,
+    cup.z + Math.sin(cup.spinY) * cup.slide * 0.4,
+  );
+  o.scale.setScalar(cup.alive ? 1 : 0.6 + Math.min(1, cup.fade * 1.4) * 0.4);
+  o.updateMatrix();
+}
+
+/* shapes are placed inside the cup once, so every part shares the cup's matrix */
+const flat = (g: THREE.BufferGeometry, y: number) => g.rotateX(-Math.PI / 2).translate(0, y, 0);
+
+function Cups({ state }: { state: PongState }) {
+  const body = useRef<THREE.InstancedMesh>(null);
+  const rim = useRef<THREE.InstancedMesh>(null);
+  const beer = useRef<THREE.InstancedMesh>(null);
+  const surface = useRef<THREE.InstancedMesh>(null);
+  const foam = useRef<THREE.InstancedMesh>(null);
+  const foamRing = useRef<THREE.InstancedMesh>(null);
+
+  /* effects for the cup that was sunk last: one of each, moved to that cup */
+  const fx = useRef<THREE.Group>(null);
   const flash = useRef<THREE.Mesh>(null);
-  const liquid = useRef<THREE.Group>(null);
   const spill = useRef<THREE.Mesh>(null);
   const puddle = useRef<THREE.Mesh>(null);
-  const frames = useRef(0);
+  const light = useRef<THREE.PointLight>(null);
+
+  const shown = useRef<number[]>(new Array(MAX_CUPS).fill(BASE_LEVEL));
+  const pose = useMemo(() => new THREE.Object3D(), []);
+  const m = useMemo(() => new THREE.Matrix4(), []);
+  const color = useMemo(() => new THREE.Color(), []);
+
+  const geo = useMemo(
+    () => ({
+      body: new THREE.CylinderGeometry(CUP_R, CUP_R * 0.7, CUP_H, 32, 1, true).translate(0, CUP_H / 2, 0),
+      rim: flat(new THREE.TorusGeometry(CUP_R * 0.985, CUP_R * 0.075, 8, 36), CUP_H),
+      beer: new THREE.CylinderGeometry(CUP_R * 0.94, CUP_R * 0.68, CUP_H * 0.8, 32, 1, true).translate(0, CUP_H * 0.4, 0),
+      surface: flat(new THREE.CircleGeometry(CUP_R * 0.94, 32), CUP_H * 0.8),
+      foam: flat(new THREE.CircleGeometry(CUP_R * 0.94, 32), CUP_H * 0.815),
+      foamRing: flat(new THREE.RingGeometry(CUP_R * 0.74, CUP_R * 0.94, 32), CUP_H * 0.822),
+    }),
+    [],
+  );
+
+  /* give each beer its brightness before the first frame, so the materials are
+     built with it from the start */
+  useLayoutEffect(() => {
+    color.setScalar(1);
+    for (let i = 0; i < MAX_CUPS; i++) {
+      beer.current?.setColorAt(i, color);
+      surface.current?.setColorAt(i, color);
+    }
+  }, [color]);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 1 / 20);
-    if (!g.current) return;
-    const warming = frames.current < WARM_FRAMES;
-    if (warming) frames.current += 1;
-    const cup = state.cups[index];
-    if (!cup) {
-      g.current.visible = false;
-      return;
-    }
+    const whole = [body.current, rim.current];
+    const liquid = [beer.current, surface.current, foam.current, foamRing.current];
+    let last: Cup | null = null;
 
-    /* cup-fill flash: the beer glows hot for ~0.45s the moment it's sunk */
-    const ft = cup.sinkT >= 0 ? Math.max(0, 1 - cup.sinkT / 0.45) : 0;
-    const pulse = ft * ft;
-    if (beerMat.current) beerMat.current.emissiveIntensity = 0.28 + pulse * 2.6;
-    if (surfaceMat.current) surfaceMat.current.emissiveIntensity = 0.35 + pulse * 3.2;
-    if (flash.current) {
-      const grow = 1 + (1 - ft) * 2.6;
-      flash.current.scale.setScalar(cup.sinkT >= 0 ? grow : 0.001);
-      flash.current.visible = warming || ft > 0.01;
-      (flash.current.material as THREE.MeshBasicMaterial).opacity = ft * 0.7;
-    }
-
-    /* --- beer level: eases up towards the target each time a ball lands,
-       with a little overshoot so the surface sloshes as it settles ------- */
-    const diff = cup.levelTarget - cup.level;
-    cup.level += diff * Math.min(1, dt * 7.5);
-    if (Math.abs(diff) > 0.004) {
-      /* rising liquid ripples the surface */
-      cup.wobble = Math.max(cup.wobble, Math.min(0.12, Math.abs(diff) * 0.5));
-    }
-    const slosh = Math.sin(cup.wobblePhase * 0.7) * cup.wobble * 0.35;
-    if (liquid.current) {
-      const shown = Math.max(0.08, Math.min(1.06, cup.level + slosh));
-      liquid.current.scale.y += (shown - liquid.current.scale.y) * Math.min(1, dt * 14);
-    }
-
-    /* --- overflow: beer sheets down the outside and pools on the table -- */
-    if (cup.overflow > 0) {
-      cup.overflow = Math.max(0, cup.overflow - dt * 0.85);
-      const o = cup.overflow;
-      if (spill.current) {
-        spill.current.visible = true;
-        spill.current.scale.y = Math.min(1, (1 - o) * 2.2);
-        (spill.current.material as THREE.MeshStandardMaterial).opacity = o * 0.75;
+    for (let i = 0; i < MAX_CUPS; i++) {
+      const cup = state.cups[i];
+      if (cup) stepCup(cup, dt);
+      if (!cup || cup.fade <= 0.02) {
+        for (const mesh of whole) mesh?.setMatrixAt(i, HIDDEN);
+        for (const mesh of liquid) mesh?.setMatrixAt(i, HIDDEN);
+        continue;
       }
-      if (puddle.current) {
-        puddle.current.visible = true;
-        puddle.current.scale.setScalar(0.4 + (1 - o) * 1.4);
-        (puddle.current.material as THREE.MeshStandardMaterial).opacity = o * 0.5;
-      }
-    } else {
-      if (spill.current) spill.current.visible = warming;
-      if (puddle.current) puddle.current.visible = warming;
+      poseCup(cup, pose);
+      for (const mesh of whole) mesh?.setMatrixAt(i, pose.matrix);
+
+      /* the liquid is stretched to the current level, sloshing with the wobble */
+      const slosh = Math.sin(cup.wobblePhase * 0.7) * cup.wobble * 0.35;
+      const level = Math.max(0.08, Math.min(1.06, cup.level + slosh));
+      shown.current[i] += (level - shown.current[i]) * Math.min(1, dt * 14);
+      m.makeScale(1, shown.current[i], 1).premultiply(pose.matrix);
+      for (const mesh of liquid) mesh?.setMatrixAt(i, m);
+
+      /* the beer glows hot for ~0.45s the moment it's sunk */
+      const ft = cup.sinkT >= 0 ? Math.max(0, 1 - cup.sinkT / 0.45) : 0;
+      color.setScalar(1 + ft * ft * 5);
+      beer.current?.setColorAt(i, color);
+      surface.current?.setColorAt(i, color);
+
+      if (cup.sinkT >= 0 && (!last || cup.sinkT < last.sinkT)) last = cup;
     }
+    for (const mesh of [...whole, ...liquid]) if (mesh) mesh.instanceMatrix.needsUpdate = true;
+    for (const mesh of [beer.current, surface.current])
+      if (mesh?.instanceColor) mesh.instanceColor.needsUpdate = true;
 
-    /* rim wobble decay */
-    cup.wobblePhase += dt * 22;
-    cup.wobble *= Math.exp(-dt * 4.5);
-
-    /* a cup that survived the hit still needs its flash timer to run out */
-    if (cup.alive && cup.sinkT >= 0) cup.sinkT += dt;
-
-
-    if (!cup.alive) {
-      cup.sinkT += dt;
-      /* stage 1 (0 - 0.22s): the cup just shudders from the impact       */
-      /* stage 2: gravity torque tips it over, it skids and yaws          */
-      if (cup.sinkT > 0.22) {
-        const angle = cup.tip * TIP_REST;
-        /* torque grows as the centre of mass passes over the rim edge */
-        cup.tipVel += (5.5 + Math.sin(angle) * 9) * dt;
-        cup.tip = Math.min(1, cup.tip + (cup.tipVel * dt) / TIP_REST);
-        cup.slide += cup.tipVel * dt * 0.018;
-        cup.spinY += cup.tipVel * dt * 0.12 * cup.tipDir;
-        if (cup.tip >= 1) {
-          if (!cup.landed) {
-            cup.landed = true;
-            sfx.clink(Math.min(1, cup.tipVel * 0.35));
-            cup.wobble = 0.07;
-            cup.wobblePhase = 0;
-          }
-          /* settle: small bounce of the rim against the wood */
-          cup.tipVel *= Math.exp(-dt * 9);
-        }
-      }
-      /* stage 3: once it has come to rest, fade the cup out of play */
-      if (cup.landed) cup.fade = Math.max(0, cup.fade - dt * 0.85);
+    if (!fx.current || !flash.current || !spill.current || !puddle.current || !light.current) return;
+    const ft = last ? Math.max(0, 1 - last.sinkT / 0.45) : 0;
+    const o = last?.overflow ?? 0;
+    if (last) {
+      poseCup(last, fx.current);
+      light.current.position.set(last.x, CUP_H * 1.1, last.z);
     }
-
-    const w = cup.wobble * Math.sin(cup.wobblePhase);
-    const tipAngle = cup.tip * TIP_REST;
-    const lean = Math.min(1, cup.fade * 1.4);
-    g.current.rotation.set(
-      w * 0.25 + Math.sin(cup.spinY) * tipAngle * 0.25,
-      cup.spinY,
-      w * 0.5 + tipAngle * cup.tipDir,
-    );
-    /* the cup pivots on its rim, so it drops and slides as it falls */
-    g.current.position.set(
-      cup.x + cup.slide * cup.tipDir,
-      cup.alive ? 0 : -Math.sin(tipAngle) * CUP_R * 0.22,
-      cup.z + Math.sin(cup.spinY) * cup.slide * 0.4,
-    );
-    g.current.scale.setScalar(cup.alive ? 1 : 0.6 + lean * 0.4);
-    g.current.visible = cup.fade > 0.02;
+    light.current.intensity = ft * ft * 3.5;
+    flash.current.visible = ft > 0.01;
+    flash.current.scale.setScalar(1 + (1 - ft) * 2.6);
+    (flash.current.material as THREE.MeshBasicMaterial).opacity = ft * 0.7;
+    /* overflow: beer sheets down the outside and pools on the table */
+    spill.current.visible = puddle.current.visible = o > 0;
+    spill.current.scale.y = Math.max(0.001, Math.min(1, (1 - o) * 2.2));
+    (spill.current.material as THREE.MeshStandardMaterial).opacity = o * 0.75;
+    puddle.current.scale.setScalar(0.4 + (1 - o) * 1.4);
+    (puddle.current.material as THREE.MeshStandardMaterial).opacity = o * 0.5;
   });
 
-
   return (
-    <group ref={g}>
-      {/* body */}
-      <mesh position={[0, CUP_H / 2, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[CUP_R, CUP_R * 0.7, CUP_H, 40, 1, true]} />
+    <>
+      <instancedMesh ref={body} args={[geo.body, undefined, MAX_CUPS]} frustumCulled={false} castShadow receiveShadow>
         <meshPhysicalMaterial
           color="#c8202b"
           roughness={0.32}
           metalness={0.02}
           clearcoat={0.85}
           clearcoatRoughness={0.24}
-          sheen={0.4}
-          sheenColor="#ff6b6b"
           side={THREE.DoubleSide}
         />
-      </mesh>
-      {/* thick rim */}
-      <mesh position={[0, CUP_H, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-        <torusGeometry args={[CUP_R * 0.985, CUP_R * 0.075, 12, 44]} />
-        <meshPhysicalMaterial color="#e14a52" roughness={0.28} clearcoat={0.9} />
-      </mesh>
-      {/* liquid column - scaled vertically as the level rises with each ball */}
-      <group ref={liquid} scale={[1, BASE_LEVEL, 1]}>
-        {/* beer body */}
-        <mesh position={[0, CUP_H * 0.4, 0]}>
-          <cylinderGeometry
-            args={[CUP_R * 0.94, CUP_R * 0.68, CUP_H * 0.8, 36, 1, true]}
-          />
-          <meshPhysicalMaterial
-            ref={beerMat}
-            color="#d9931f"
-            roughness={0.18}
-            metalness={0.05}
-            emissive="#8a5408"
-            emissiveIntensity={0.28}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-        {/* beer surface */}
-        <mesh position={[0, CUP_H * 0.8, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[CUP_R * 0.94, 36]} />
-          <meshPhysicalMaterial
-            ref={surfaceMat}
-            color="#e8a72c"
-            roughness={0.12}
-            metalness={0.15}
-            emissive="#a5670c"
-            emissiveIntensity={0.35}
-            clearcoat={1}
-          />
-        </mesh>
-        {/* foam head, riding on top of the liquid */}
-        <mesh position={[0, CUP_H * 0.815, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[CUP_R * 0.94, 36]} />
-          <meshStandardMaterial color="#f7e6bd" roughness={0.9} transparent opacity={0.55} />
-        </mesh>
-        <mesh position={[0, CUP_H * 0.822, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[CUP_R * 0.74, CUP_R * 0.94, 32]} />
-          <meshStandardMaterial color="#fff6e0" roughness={0.85} transparent opacity={0.85} />
-        </mesh>
-      </group>
-      {/* sink flash - expanding light ring above the rim */}
-      <mesh
-        ref={flash}
-        visible={false}
-        position={[0, CUP_H * 0.86, 0]}
-        rotation={[-Math.PI / 2, 0, 0]}
-      >
-        <ringGeometry args={[CUP_R * 0.6, CUP_R * 1.05, 40]} />
-        <meshBasicMaterial color="#ffd88a" transparent opacity={0} depthWrite={false} />
-      </mesh>
-
-      {/* overflow: a sheet of beer running down the outside of the cup */}
-      <mesh ref={spill} visible={false} position={[0, CUP_H, 0]} scale={[1, 0.001, 1]}>
-        <cylinderGeometry args={[CUP_R * 1.02, CUP_R * 0.76, CUP_H, 36, 1, true]} />
+      </instancedMesh>
+      <instancedMesh ref={rim} args={[geo.rim, undefined, MAX_CUPS]} frustumCulled={false} castShadow receiveShadow>
+        <meshPhysicalMaterial color="#e14a52" roughness={0.28} clearcoat={0.9} side={THREE.DoubleSide} />
+      </instancedMesh>
+      <instancedMesh ref={beer} args={[geo.beer, undefined, MAX_CUPS]} frustumCulled={false}>
+        <meshStandardMaterial
+          color="#d9931f"
+          roughness={0.18}
+          metalness={0.05}
+          emissive="#8a5408"
+          emissiveIntensity={0.28}
+          side={THREE.DoubleSide}
+        />
+      </instancedMesh>
+      <instancedMesh ref={surface} args={[geo.surface, undefined, MAX_CUPS]} frustumCulled={false}>
         <meshStandardMaterial
           color="#e8a72c"
-          roughness={0.16}
-          transparent
-          opacity={0}
-          depthWrite={false}
+          roughness={0.12}
+          metalness={0.15}
+          emissive="#a5670c"
+          emissiveIntensity={0.35}
           side={THREE.DoubleSide}
         />
-      </mesh>
-      {/* puddle of spilled beer spreading on the felt */}
-      <mesh
-        ref={puddle}
-        visible={false}
-        position={[0, 0.004, 0]}
-        rotation={[-Math.PI / 2, 0, 0]}
-      >
-        <circleGeometry args={[CUP_R * 1.5, 32]} />
-        <meshStandardMaterial
-          color="#c8891f"
-          roughness={0.25}
-          transparent
-          opacity={0}
-          depthWrite={false}
-        />
-      </mesh>
-      {/* opaque bottom of the beer so you can't see through the cup */}
-      <mesh position={[0, CUP_H * 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[CUP_R * 0.68, 28]} />
-        <meshStandardMaterial color="#b8781a" roughness={0.4} />
-      </mesh>
+      </instancedMesh>
+      <instancedMesh ref={foam} args={[geo.foam, undefined, MAX_CUPS]} frustumCulled={false}>
+        <meshStandardMaterial color="#f7e6bd" roughness={0.9} transparent opacity={0.55} />
+      </instancedMesh>
+      <instancedMesh ref={foamRing} args={[geo.foamRing, undefined, MAX_CUPS]} frustumCulled={false}>
+        <meshStandardMaterial color="#fff6e0" roughness={0.85} transparent opacity={0.85} />
+      </instancedMesh>
 
-      {/* base */}
-      <mesh position={[0, 0.003, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[CUP_R * 0.7, 28]} />
-        <meshStandardMaterial color="#8c1a20" roughness={0.7} />
-      </mesh>
-    </group>
+      <group ref={fx}>
+        {/* sink flash - expanding light ring above the rim */}
+        <mesh ref={flash} visible={false} position={[0, CUP_H * 0.86, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[CUP_R * 0.6, CUP_R * 1.05, 40]} />
+          <meshBasicMaterial color="#ffd88a" transparent opacity={0} depthWrite={false} />
+        </mesh>
+        <mesh ref={spill} visible={false} position={[0, CUP_H / 2, 0]}>
+          <cylinderGeometry args={[CUP_R * 1.02, CUP_R * 0.76, CUP_H, 32, 1, true]} />
+          <meshStandardMaterial color="#e8a72c" roughness={0.16} transparent opacity={0} depthWrite={false} />
+        </mesh>
+        <mesh ref={puddle} visible={false} position={[0, 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[CUP_R * 1.5, 32]} />
+          <meshStandardMaterial color="#c8891f" roughness={0.25} transparent opacity={0} depthWrite={false} />
+        </mesh>
+      </group>
+      <pointLight ref={light} color="#ffc65c" intensity={0} distance={0.9} />
+    </>
   );
-}
-
-/* One flash light shared by all cups; it jumps to whichever was just sunk. */
-function SinkLight({ state }: { state: PongState }) {
-  const light = useRef<THREE.PointLight>(null);
-  useFrame(() => {
-    if (!light.current) return;
-    let pulse = 0;
-    for (const c of state.cups) {
-      const ft = c.sinkT >= 0 ? Math.max(0, 1 - c.sinkT / 0.45) : 0;
-      if (ft * ft <= pulse) continue;
-      pulse = ft * ft;
-      light.current.position.set(c.x, CUP_H * 1.1, c.z);
-    }
-    light.current.intensity = pulse * 3.5;
-  });
-  return <pointLight ref={light} color="#ffc65c" intensity={0} distance={0.9} />;
 }
 
 /* ------------------------------------------------------------------ */
@@ -550,7 +526,9 @@ function Ball({ state }: { state: PongState }) {
 
   return (
     <>
-      <mesh ref={ref} castShadow>
+      {/* no castShadow: its own soft shadow is drawn below, and a cast one would
+          need preparing during the first throw */}
+      <mesh ref={ref}>
         <sphereGeometry args={[BALL_R, 36, 36]} />
         <meshPhysicalMaterial
           map={tex}
@@ -680,48 +658,41 @@ function Dust() {
 /*  Aim trajectory                                                     */
 /* ------------------------------------------------------------------ */
 
+const AIM_DOTS = 20;
+
 function AimGuide({ state }: { state: PongState }) {
-  const ref = useRef<THREE.Group>(null);
-  const dots = useMemo(() => new Array(20).fill(0), []);
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const m = useMemo(() => new THREE.Matrix4(), []);
   useFrame(() => {
     if (!ref.current) return;
     ref.current.visible = state.charging && !state.flying;
     if (!ref.current.visible) return;
-    const { vx, vy, vz } = launchVector(state);
-    let x = state.ball.x,
-      y = state.ball.y,
-      z = state.ball.z,
-      ux = vx,
-      uy = vy,
-      uz = vz;
-    const step = 0.042;
-    ref.current.children.forEach((c) => {
+    let { vx, vy } = launchVector(state);
+    const { vz } = launchVector(state);
+    let { x, y, z } = state.ball;
+    const half = 0.021;
+    for (let i = 0; i < AIM_DOTS; i++) {
       for (let k = 0; k < 2; k++) {
-        uy -= 9.81 * step * 0.5;
-        ux += state.wind * step * 0.5;
-        x += ux * step * 0.5;
-        y += uy * step * 0.5;
-        z += uz * step * 0.5;
+        vy -= 9.81 * half;
+        vx += state.wind * half;
+        x += vx * half;
+        y += vy * half;
+        z += vz * half;
       }
-      c.position.set(x, Math.max(y, BALL_R * 0.5), z);
-      c.visible = y > 0;
-    });
+      const size = Math.max(0.004, 0.016 - i * 0.0005);
+      ref.current.setMatrixAt(
+        i,
+        y > 0 ? m.makeScale(size, size, size).setPosition(x, Math.max(y, BALL_R * 0.5), z) : HIDDEN,
+      );
+    }
+    ref.current.instanceMatrix.needsUpdate = true;
   });
 
   return (
-    <group ref={ref}>
-      {dots.map((_, i) => (
-        <mesh key={i}>
-          <sphereGeometry args={[Math.max(0.004, 0.016 - i * 0.0005), 8, 8]} />
-          <meshBasicMaterial
-            color="#7dd3fc"
-            transparent
-            opacity={Math.max(0.08, 0.85 - i * 0.038)}
-            depthWrite={false}
-          />
-        </mesh>
-      ))}
-    </group>
+    <instancedMesh ref={ref} args={[undefined, undefined, AIM_DOTS]} visible={false} frustumCulled={false}>
+      <sphereGeometry args={[1, 8, 8]} />
+      <meshBasicMaterial color="#7dd3fc" transparent opacity={0.65} depthWrite={false} />
+    </instancedMesh>
   );
 }
 
@@ -773,38 +744,55 @@ function Crowd() {
         z: -5.2 - Math.random() * 1.8,
         h: 1.4 + Math.random() * 0.4,
         s: Math.random() * Math.PI * 2,
-        c: ["#1b1f27", "#232833", "#171a20"][i % 3],
+        c: new THREE.Color(["#1b1f27", "#232833", "#171a20"][i % 3]),
       })),
     [],
   );
-  const g = useRef<THREE.Group>(null);
+  const bodies = useRef<THREE.InstancedMesh>(null);
+  const heads = useRef<THREE.InstancedMesh>(null);
+  const pose = useMemo(() => new THREE.Object3D(), []);
+  const m = useMemo(() => new THREE.Matrix4(), []);
+
+  useLayoutEffect(() => {
+    people.forEach((p, i) => {
+      bodies.current?.setColorAt(i, p.c);
+      heads.current?.setColorAt(i, p.c);
+    });
+  }, [people]);
+
   useFrame((st) => {
-    if (!g.current) return;
+    if (!bodies.current || !heads.current) return;
     /* the hotter the run, the more the crowd sways and jumps */
     const h = arena.hype + arena.pulse * 0.6;
     const t = st.clock.elapsedTime * (0.6 + h * 2.4);
-    g.current.children.forEach((c, i) => {
+    for (let i = 0; i < people.length; i++) {
       const p = people[i];
-      c.position.x = p.x + Math.sin(t + p.s) * (0.05 + h * 0.07);
-      c.position.y = Math.abs(Math.sin(t * 1.6 + p.s)) * h * 0.16;
-      c.rotation.z = Math.sin(st.clock.elapsedTime * 0.9 + p.s) * (0.02 + h * 0.06);
-    });
+      pose.position.set(
+        p.x + Math.sin(t + p.s) * (0.05 + h * 0.07),
+        Math.abs(Math.sin(t * 1.6 + p.s)) * h * 0.16,
+        p.z,
+      );
+      pose.rotation.z = Math.sin(st.clock.elapsedTime * 0.9 + p.s) * (0.02 + h * 0.06);
+      pose.updateMatrix();
+      m.makeScale(1, p.h / 1.6, 1).setPosition(0, p.h / 2, 0).premultiply(pose.matrix);
+      bodies.current.setMatrixAt(i, m);
+      m.makeTranslation(0, p.h + 0.1, 0).premultiply(pose.matrix);
+      heads.current.setMatrixAt(i, m);
+    }
+    bodies.current.instanceMatrix.needsUpdate = true;
+    heads.current.instanceMatrix.needsUpdate = true;
   });
   return (
-    <group ref={g}>
-      {people.map((p, i) => (
-        <group key={i} position={[p.x, 0, p.z]}>
-          <mesh position={[0, p.h / 2, 0]}>
-            <capsuleGeometry args={[0.18, p.h * 0.7, 6, 12]} />
-            <meshStandardMaterial color={p.c} roughness={1} />
-          </mesh>
-          <mesh position={[0, p.h + 0.1, 0]}>
-            <sphereGeometry args={[0.13, 12, 12]} />
-            <meshStandardMaterial color={p.c} roughness={1} />
-          </mesh>
-        </group>
-      ))}
-    </group>
+    <>
+      <instancedMesh ref={bodies} args={[undefined, undefined, people.length]} frustumCulled={false}>
+        <capsuleGeometry args={[0.18, 1.12, 6, 12]} />
+        <meshStandardMaterial roughness={1} />
+      </instancedMesh>
+      <instancedMesh ref={heads} args={[undefined, undefined, people.length]} frustumCulled={false}>
+        <sphereGeometry args={[0.13, 12, 12]} />
+        <meshStandardMaterial roughness={1} />
+      </instancedMesh>
+    </>
   );
 }
 
@@ -1141,21 +1129,40 @@ function AutoQuality({ composer }: { composer: React.RefObject<Composer | null> 
   return null;
 }
 
-function Scene({ state }: { state: PongState }) {
+/**
+ * Prepares all materials in the background before the first frame. Without this
+ * the browser stops responding for seconds while the game opens.
+ */
+function Warmup({ composer, onReady }: { composer: React.RefObject<Composer | null>; onReady: () => void }) {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
+  useEffect(() => {
+    let live = true;
+    const ready = () => live && onReady();
+    /* materials are built for where they're drawn: into the effects' buffer */
+    gl.setRenderTarget(composer.current?.inputBuffer ?? null);
+    const compiled = gl.compileAsync(scene, camera);
+    gl.setRenderTarget(null);
+    compiled.then(ready, ready);
+    return () => {
+      live = false;
+    };
+  }, [gl, scene, camera, composer, onReady]);
+  return null;
+}
+
+function Scene({ state, onReady }: { state: PongState; onReady: () => void }) {
   const composer = useRef<Composer>(null);
   return (
     <>
       <color attach="background" args={["#07090d"]} />
       <fog attach="fog" args={["#07090d", 5.5, 12]} />
-      <Environment preset="night" />
       <ambientLight intensity={0.26} />
+      <hemisphereLight args={["#8fa3c0", "#5a4632", 0.35]} />
       <directionalLight
         position={[2.2, 4.2, 2]}
         intensity={0.55}
-        castShadow
-        shadow-mapSize={[1024, 1024]}
-        shadow-camera-near={0.5}
-        shadow-camera-far={12}
       />
       {/* soft fill over the throwing end - the rack gets its own spotlight */}
       <spotLight
@@ -1170,38 +1177,46 @@ function Scene({ state }: { state: PongState }) {
       <pointLight position={[-1.8, 1.5, -3.2]} intensity={6} color="#ff9a4d" distance={7} />
       <pointLight position={[1.8, 1.7, -3.6]} intensity={5} color="#38bdf8" distance={7} />
       <Table />
-      {Array.from({ length: MAX_CUPS }, (_, i) => (
-        <Cup key={i} state={state} index={i} />
-      ))}
-      <SinkLight state={state} />
+      <Cups state={state} />
       <Ball state={state} />
       <Splashes state={state} />
       <AimGuide state={state} />
       <CameraRig state={state} />
       <AutoQuality composer={composer} />
       <EffectComposer ref={composer} enableNormalPass={false} multisampling={4}>
-        <Bloom intensity={0.5} luminanceThreshold={0.72} luminanceSmoothing={0.28} mipmapBlur />
+        <Bloom intensity={0.5} luminanceThreshold={0.72} luminanceSmoothing={0.28} mipmapBlur levels={6} />
         <Vignette eskil={false} offset={0.22} darkness={0.85} />
       </EffectComposer>
+      <Warmup composer={composer} onReady={onReady} />
     </>
   );
 }
 
-/* memo: the score display re-renders on every finger movement, the table must not */
+/* memo: the score display re-renders during play, the table must not */
 export default memo(function BeerPongScene({ state }: { state: PongState }) {
+  const [ready, setReady] = useState(false);
+  const onReady = useCallback(() => setReady(true), []);
+
   useEffect(() => {
+    if (!ready) return;
     sfx.startAmbience();
     return () => sfx.stopAmbience();
-  }, []);
+  }, [ready]);
 
   return (
-    <Canvas
-      dpr={[1, 1.5]}
-      shadows
-      camera={{ position: [0, 1.02, 2.2], fov: 47 }}
-      gl={{ antialias: false, powerPreference: "high-performance" }}
-    >
-      <Scene state={state} />
-    </Canvas>
+    <>
+      <Canvas
+        dpr={[1, 1.5]}
+        /* name the type: with plain `shadows` three.js switches type on the first
+           frame, which throws away everything Warmup prepared */
+        shadows="percentage"
+        frameloop={ready ? "always" : "never"}
+        camera={{ position: [0, 1.02, 2.2], fov: 47 }}
+        gl={{ antialias: false, powerPreference: "high-performance" }}
+      >
+        <Scene state={state} onReady={onReady} />
+      </Canvas>
+      {!ready && <RackingCups />}
+    </>
   );
 });
