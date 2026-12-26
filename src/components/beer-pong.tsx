@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Beer, X, Trophy, Copy, Check, RotateCcw, Volume2, VolumeX, Target, Flame, Wind } from "lucide-react";
-import { makePong, makeCups, launchVector, predictAim, type PongState } from "./beer-pong-3d";
+import { makePong, makeCups, launchVector, predictAim, type PongState } from "./beer-pong-logic";
 import { sfx } from "./beer-pong-audio";
 import { haptics } from "./haptics";
 
@@ -104,7 +104,8 @@ export function BeerPong() {
 /* ------------------------------------------------------------------ */
 
 function glass(extra = "") {
-  return `border border-white/12 bg-white/[0.06] backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.45)] ${extra}`;
+  /* no backdrop blur here: over a moving scene it is redone every frame */
+  return `border border-white/12 bg-[#14181f]/80 shadow-[0_8px_32px_rgba(0,0,0,0.45)] ${extra}`;
 }
 
 function PongGame({ onClose }: { onClose: (score: number | null) => void }) {
@@ -417,13 +418,13 @@ function PongGame({ onClose }: { onClose: (score: number | null) => void }) {
       {/* combo + wind */}
       <div className="absolute top-20 inset-x-0 flex flex-col items-center gap-2 pointer-events-none">
         {combo > 1 && (
-          <div className="flex items-center gap-1.5 rounded-full border border-accent/50 bg-accent/15 backdrop-blur px-3 py-1 animate-[pulse_1.2s_ease-in-out_infinite]">
+          <div className="flex items-center gap-1.5 rounded-full border border-accent/50 bg-[#0d2230]/90 px-3 py-1 animate-[pulse_1.2s_ease-in-out_infinite]">
             <Flame className="size-3 text-accent" />
             <span className="font-mono text-[10px] uppercase tracking-widest text-accent">{combo}x combo</span>
           </div>
         )}
         {Math.abs(windUI) > 0.05 && (
-          <div className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 backdrop-blur px-3 py-1">
+          <div className="flex items-center gap-1.5 rounded-full border border-white/15 bg-[#14181f]/80 px-3 py-1">
             <Wind className="size-3 text-white/60" />
             <span className="font-mono text-[9px] uppercase tracking-widest text-white/60">
               Wind {windUI > 0 ? "→" : "←"} {Math.abs(windUI).toFixed(1)}
@@ -432,8 +433,8 @@ function PongGame({ onClose }: { onClose: (score: number | null) => void }) {
         )}
         {charging && aimClose > 0.35 && (
           <div
-            className={`flex items-center gap-1.5 rounded-full border backdrop-blur px-3 py-1 transition-colors ${
-              aimClose > 0.88 ? "border-accent bg-accent/20" : "border-white/20 bg-white/5"
+            className={`flex items-center gap-1.5 rounded-full border px-3 py-1 transition-colors ${
+              aimClose > 0.88 ? "border-accent bg-[#0d2f42]/90" : "border-white/20 bg-[#14181f]/80"
             }`}
           >
             <Target className={`size-3 ${aimClose > 0.88 ? "text-accent" : "text-white/60"}`} />
@@ -449,7 +450,7 @@ function PongGame({ onClose }: { onClose: (score: number | null) => void }) {
 
       {/* power meter */}
       <div
-        className="absolute left-4 bottom-28 w-2.5 h-44 rounded-full bg-white/10 backdrop-blur transition-all duration-300 pointer-events-none"
+        className="absolute left-4 bottom-28 w-2.5 h-44 rounded-full bg-white/15 transition-all duration-300 pointer-events-none"
         style={{ opacity: charging ? 1 : 0, transform: `scaleY(${charging ? 1 : 0.85})` }}
       >
         <div
@@ -520,7 +521,7 @@ function PongGame({ onClose }: { onClose: (score: number | null) => void }) {
 
       {/* result */}
       {over && (
-        <div className="absolute inset-0 grid place-items-center bg-black/70 backdrop-blur-md px-6 animate-[fadeIn_0.4s_ease-out]">
+        <div className="absolute inset-0 grid place-items-center bg-black/80 px-6 animate-[fadeIn_0.4s_ease-out]">
           <div
             className={glass(
               "w-full max-w-sm rounded-3xl p-7 text-center animate-[popIn_0.5s_cubic-bezier(0.34,1.56,0.64,1)]",
