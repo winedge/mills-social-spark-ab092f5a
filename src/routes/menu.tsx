@@ -740,7 +740,7 @@ function MenuPage() {
                               </TooltipProvider>
                             )}
                           </div>
-                          <p className="text-[13px] leading-relaxed text-muted-foreground line-clamp-2 md:line-clamp-none text-pretty">
+                          <p className="text-[13px] leading-relaxed text-muted-foreground text-pretty">
                             {i.description}
                           </p>
                           {nutWarning(i) && (
