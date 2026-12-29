@@ -4,6 +4,8 @@ import { BUSINESS } from "@/lib/business-info";
 import { TextWithCallLink } from "@/components/call-link";
 import { trackTableRequest } from "@/lib/marketing";
 import { RequestNote } from "@/components/request-note";
+import { SpamTrap } from "@/components/spam-trap";
+import { formProblem } from "@/lib/spam-check";
 import { X, Calendar, Clock, Users, User, Mail, Phone, Check } from "lucide-react";
 
 export const RESERVATION_EVENT = "open-reservation";
@@ -60,10 +62,12 @@ export function ReservationModal() {
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setError(null);
-    setStatus("submitting");
     const form = e.currentTarget;
     const fd = new FormData(form);
+    const problem = formProblem(fd, { name: "name", date: "date" });
+    setError(problem);
+    if (problem) return;
+    setStatus("submitting");
     const payload = {
       name: String(fd.get("name") ?? ""),
       phone: String(fd.get("phone") ?? ""),
@@ -171,6 +175,7 @@ export function ReservationModal() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="p-6 space-y-4 res-stagger">
+              <SpamTrap />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <Field icon={<User className="size-4" />} label="Full Name">
                   <input

@@ -15,6 +15,8 @@ const InquirySchema = z.object({
 export const submitInquiry = createServerFn({ method: "POST" })
   .inputValidator((raw) => InquirySchema.parse(raw))
   .handler(async ({ data }) => {
+    const { shouldBlockEmail } = await import("./spam-check.server");
+    if (shouldBlockEmail(data.kind, { name: data.name, date: data.eventDate })) return { success: true };
     const { saveInquiry } = await import("./inquiries.server");
     await saveInquiry(data);
     return { success: true };

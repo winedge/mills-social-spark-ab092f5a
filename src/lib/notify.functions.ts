@@ -26,6 +26,8 @@ const SpaceInput = z.object({
 export const notifyTableBooking = createServerFn({ method: "POST" })
   .inputValidator((raw: unknown) => TableInput.parse(raw))
   .handler(async ({ data }) => {
+    const { shouldBlockEmail } = await import("./spam-check.server");
+    if (shouldBlockEmail("table", data)) return { adminSent: false, customerSent: false };
     const { notifyTable } = await import("./notify.server");
     return notifyTable(data);
   });
@@ -34,6 +36,8 @@ export const notifyTableBooking = createServerFn({ method: "POST" })
 export const notifySpaceBooking = createServerFn({ method: "POST" })
   .inputValidator((raw: unknown) => SpaceInput.parse(raw))
   .handler(async ({ data }) => {
+    const { shouldBlockEmail } = await import("./spam-check.server");
+    if (shouldBlockEmail("party", { name: data.name, date: data.event_date })) return { adminSent: false, customerSent: false };
     const { notifySpace } = await import("./notify.server");
     return notifySpace(data);
   });
@@ -42,6 +46,8 @@ export const notifySpaceBooking = createServerFn({ method: "POST" })
 export const notifyNewsletterSignup = createServerFn({ method: "POST" })
   .inputValidator((raw: unknown) => z.object({ email: z.string().email().max(255) }).parse(raw))
   .handler(async ({ data }) => {
+    const { shouldBlockEmail } = await import("./spam-check.server");
+    if (shouldBlockEmail("newsletter")) return { success: true };
     const { sendGuestConfirmation, sendRoutedEmail } = await import("./mail.server");
     const { newsletterEmail } = await import("./staff-emails");
     await Promise.all([

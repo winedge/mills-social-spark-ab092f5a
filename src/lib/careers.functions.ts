@@ -13,6 +13,8 @@ const ApplicationSchema = z.object({
 export const submitCareerApplication = createServerFn({ method: "POST" })
   .inputValidator((raw) => ApplicationSchema.parse(raw))
   .handler(async ({ data }) => {
+    const { shouldBlockEmail } = await import("./spam-check.server");
+    if (shouldBlockEmail("careers", { name: data.fullName })) return { success: true };
     const { notifyCareerApplication } = await import("./careers.server");
     await notifyCareerApplication(data);
     return { success: true };

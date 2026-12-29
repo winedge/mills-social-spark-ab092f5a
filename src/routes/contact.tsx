@@ -5,6 +5,8 @@ import { BUSINESS, HOURS_SUMMARY } from "@/lib/business-info";
 import { pageHead } from "@/lib/seo";
 import { trackLead } from "@/lib/marketing";
 import { RequestNote } from "@/components/request-note";
+import { SpamTrap } from "@/components/spam-trap";
+import { formProblem } from "@/lib/spam-check";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { supabase } from "@/integrations/supabase/client";
@@ -36,7 +38,9 @@ function ContactPage() {
     e.preventDefault();
     const form = e.currentTarget;
     const fd = new FormData(form);
-    setErr(null);
+    const problem = formProblem(fd, { name: "name" });
+    setErr(problem);
+    if (problem) return;
     setStatus("busy");
     const payload = {
       name: String(fd.get("name") ?? "").trim().slice(0, 120),
@@ -137,6 +141,7 @@ function ContactPage() {
               </div>
             ) : (
               <form onSubmit={submit} className="space-y-4">
+                <SpamTrap />
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <ContactField label="Name">
                     <input required name="name" className="contact-input" placeholder="Jane Doe" />

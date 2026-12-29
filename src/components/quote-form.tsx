@@ -3,6 +3,8 @@ import { Check, Loader2 } from "lucide-react";
 import { z } from "zod";
 import { TextWithCallLink } from "@/components/call-link";
 import { RequestNote } from "@/components/request-note";
+import { SpamTrap } from "@/components/spam-trap";
+import { formProblem } from "@/lib/spam-check";
 import { BUSINESS } from "@/lib/business-info";
 import { trackLead } from "@/lib/marketing";
 import { composeQuoteMessage, EVENT_TYPES, FOOD_OPTIONS, spaceOption, type PartySpace } from "@/lib/party";
@@ -48,6 +50,11 @@ export function QuoteForm({
     });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Please check the form");
+      return;
+    }
+    const problem = formProblem(fd, { name: "name", date: "event_date" });
+    if (problem) {
+      setError(problem);
       return;
     }
 
@@ -104,6 +111,7 @@ export function QuoteForm({
 
   return (
     <form onSubmit={onSubmit} className="grid grid-cols-1 gap-5 border border-accent/30 bg-accent/5 p-6 md:grid-cols-2 md:p-10">
+      <SpamTrap />
       <Field label="Name"><input name="name" required maxLength={100} autoComplete="name" className={input} /></Field>
       <Field label="Company (optional)"><input name="company" maxLength={120} autoComplete="organization" className={input} /></Field>
       <Field label="Email"><input name="email" type="email" required maxLength={255} autoComplete="email" className={input} /></Field>

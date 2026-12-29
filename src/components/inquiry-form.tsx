@@ -5,6 +5,8 @@ import { TextWithCallLink } from "@/components/call-link";
 import { submitInquiry } from "@/lib/inquiries.functions";
 import { trackLead } from "@/lib/marketing";
 import { RequestNote } from "@/components/request-note";
+import { SpamTrap } from "@/components/spam-trap";
+import { formProblem } from "@/lib/spam-check";
 
 type Props = {
   kind: "events" | "play";
@@ -34,7 +36,9 @@ export function InquiryForm({
     e.preventDefault();
     const form = e.currentTarget;
     const fd = new FormData(form);
-    setErr(null);
+    const problem = formProblem(fd, { name: "name", date: "event_date" });
+    setErr(problem);
+    if (problem) return;
     setStatus("busy");
     try {
       const guestsRaw = String(fd.get("guests") ?? "").trim();
@@ -77,6 +81,7 @@ export function InquiryForm({
           </div>
         ) : (
           <form onSubmit={submit} className="space-y-4">
+            <SpamTrap />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field label="Name">
                 <input required name="name" className="inq-input" placeholder="Jane Doe" />

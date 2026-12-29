@@ -6,6 +6,8 @@ import { BUSINESS, HOURS_SUMMARY, realLink } from "@/lib/business-info";
 import { trackSignup } from "@/lib/marketing";
 import { notifyNewsletterSignup } from "@/lib/notify.functions";
 import { RequestNote } from "@/components/request-note";
+import { SpamTrap } from "@/components/spam-trap";
+import { formProblem } from "@/lib/spam-check";
 import { useContactInfo } from "@/lib/content";
 import { CallLink } from "@/components/call-link";
 
@@ -16,8 +18,15 @@ function NewsletterForm() {
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
-    const email = String(new FormData(form).get("email") ?? "").trim().toLowerCase();
+    const fd = new FormData(form);
+    const email = String(fd.get("email") ?? "").trim().toLowerCase();
     if (!email) return;
+    const problem = formProblem(fd);
+    if (problem) {
+      setStatus("error");
+      setMsg(problem);
+      return;
+    }
     setStatus("busy");
     setMsg(null);
     const { error } = await (supabase as any)
@@ -41,6 +50,7 @@ function NewsletterForm() {
 
   return (
     <form onSubmit={submit} className="space-y-3">
+      <SpamTrap />
       <div className="flex gap-3 border-b border-foreground/20 pb-2">
         <input
           type="email"

@@ -6,11 +6,14 @@ import { useJobListings, type DbJobListing } from "@/lib/content";
 import { supabase } from "@/integrations/supabase/client";
 import { Briefcase, MapPin, Clock, Send, CheckCircle2, Loader2, Users, Heart, Star, Upload, FileText, X as CloseIcon } from "lucide-react";
 import { toast } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
 import { submitCareerApplication } from "@/lib/careers.functions";
 import { useServerFn } from "@tanstack/react-start";
 
 import WarpText from "@/components/ui/warp-text";
 import { RequestNote } from "@/components/request-note";
+import { SpamTrap } from "@/components/spam-trap";
+import { formProblem } from "@/lib/spam-check";
 import { trackLead } from "@/lib/marketing";
 import teamPhoto from "@/assets/team-photo.jpg";
 
@@ -54,8 +57,13 @@ function CareersPage() {
     e.preventDefault();
     const targetJobId = jobId || selectedJob?.id;
 
-    setIsSubmitting(true);
     const formData = new FormData(e.currentTarget);
+    const problem = formProblem(formData, { name: "fullName" });
+    if (problem) {
+      toast.error(problem);
+      return;
+    }
+    setIsSubmitting(true);
     
     try {
       let resumeUrl = "";
@@ -127,6 +135,7 @@ function CareersPage() {
 
   return (
     <div className="bg-background text-foreground font-body min-h-screen">
+      <Toaster theme="dark" position="top-center" offset={128} mobileOffset={96} duration={8000} />
       <SiteHeader showTicker={false} />
 
       {/* Hero / Why Join Section */}
@@ -283,6 +292,7 @@ function CareersPage() {
                     </div>
 
                     <form onSubmit={handleSubmit} className="space-y-6">
+                      <SpamTrap />
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="space-y-2">
                           <label className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Full Name</label>
@@ -434,6 +444,7 @@ function CareersPage() {
               </div>
             ) : (
               <form onSubmit={(e) => handleSubmit(e)} className="space-y-6">
+                <SpamTrap />
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <label className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Full Name</label>
