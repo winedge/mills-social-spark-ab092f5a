@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useHydrated } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { MapPin, Phone, Mail, Clock, Loader2, Check, Send } from "lucide-react";
 import { BUSINESS, HOURS_SUMMARY } from "@/lib/business-info";
@@ -31,6 +31,7 @@ const FALLBACK_MAP =
 
 function ContactPage() {
   const contact = useContactInfo();
+  const ready = useHydrated(); // Send stays off until the page can handle it; earlier it would only reload
   const [status, setStatus] = useState<"idle" | "busy" | "done">("idle");
   const [err, setErr] = useState<string | null>(null);
 
@@ -162,7 +163,7 @@ function ContactPage() {
                 {err && <p className="text-sm text-red-500"><TextWithCallLink text={err} /></p>}
                 <RequestNote />
                 <button
-                  disabled={status === "busy"}
+                  disabled={!ready || status === "busy"}
                   className="w-full bg-accent text-primary-foreground py-4 font-bold uppercase tracking-widest text-sm hover:brightness-110 active:scale-[0.99] transition inline-flex items-center justify-center gap-2 disabled:opacity-70"
                 >
                   {status === "busy" ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}

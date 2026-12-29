@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Loader2, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { Link } from "@tanstack/react-router";
+import { Link, useHydrated } from "@tanstack/react-router";
 import { BUSINESS, HOURS_SUMMARY, realLink } from "@/lib/business-info";
 import { trackSignup } from "@/lib/marketing";
 import { notifyNewsletterSignup } from "@/lib/notify.functions";
@@ -12,6 +12,7 @@ import { useContactInfo } from "@/lib/content";
 import { CallLink } from "@/components/call-link";
 
 function NewsletterForm() {
+  const ready = useHydrated(); // Send stays off until the page can handle it; earlier it would only reload
   const [status, setStatus] = useState<"idle" | "busy" | "done" | "error">("idle");
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -61,7 +62,7 @@ function NewsletterForm() {
           className="bg-transparent flex-1 py-2 text-sm outline-none font-mono placeholder:text-muted-foreground"
         />
         <button
-          disabled={status === "busy"}
+          disabled={!ready || status === "busy"}
           className="font-display text-sm tracking-widest uppercase hover:text-accent transition-colors inline-flex items-center gap-2 disabled:opacity-60"
         >
           {status === "busy" ? <Loader2 className="size-3.5 animate-spin" /> : status === "done" ? <Check className="size-3.5 text-accent" /> : null}

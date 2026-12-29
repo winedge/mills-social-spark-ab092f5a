@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
+import { useHydrated } from "@tanstack/react-router";
 import { Check, Loader2 } from "lucide-react";
 import { z } from "zod";
 import { TextWithCallLink } from "@/components/call-link";
@@ -29,6 +30,7 @@ export function QuoteForm({
   space: string;
   onSpaceChange: (v: string) => void;
 }) {
+  const ready = useHydrated(); // Send stays off until the page can handle it; earlier it would only reload
   const [status, setStatus] = useState<"idle" | "busy" | "done">("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -145,7 +147,7 @@ export function QuoteForm({
         <RequestNote className="max-w-sm" />
         <button
           type="submit"
-          disabled={status === "busy"}
+          disabled={!ready || status === "busy"}
           className="inline-flex h-12 shrink-0 items-center justify-center gap-2 bg-accent px-10 text-sm font-bold uppercase tracking-widest text-primary-foreground transition hover:brightness-110 disabled:opacity-60"
         >
           {status === "busy" && <Loader2 className="size-4 animate-spin" />}

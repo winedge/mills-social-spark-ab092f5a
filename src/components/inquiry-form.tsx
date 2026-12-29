@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useHydrated } from "@tanstack/react-router";
 import { Loader2, Check, Send } from "lucide-react";
 import { BUSINESS } from "@/lib/business-info";
 import { TextWithCallLink } from "@/components/call-link";
@@ -29,6 +30,7 @@ export function InquiryForm({
   messagePlaceholder = "Tell us a bit more…",
   spaceOptions,
 }: Props) {
+  const ready = useHydrated(); // Send stays off until the page can handle it; earlier it would only reload
   const [status, setStatus] = useState<"idle" | "busy" | "done">("idle");
   const [err, setErr] = useState<string | null>(null);
 
@@ -120,7 +122,7 @@ export function InquiryForm({
             {err && <p className="text-sm text-red-500"><TextWithCallLink text={err} /></p>}
             <RequestNote />
             <button
-              disabled={status === "busy"}
+              disabled={!ready || status === "busy"}
               className="w-full bg-accent text-primary-foreground py-4 font-bold uppercase tracking-widest text-sm hover:brightness-110 active:scale-[0.99] transition inline-flex items-center justify-center gap-2 disabled:opacity-70"
             >
               {status === "busy" ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
