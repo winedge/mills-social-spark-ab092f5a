@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { Beer, ChevronRight, CupSoda, Info, Martini, Maximize2, Search, SlidersHorizontal, TriangleAlert, Utensils, Wine, X } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { StorageImage } from "@/components/storage-image";
@@ -216,16 +216,55 @@ function MenuPage() {
     return map;
   }, [tree]);
 
-  function scrollToSection(id: string) {
-    const el = document.getElementById(`menu-section-${id}`);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  const filterBarRef = useRef<HTMLElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const showResultsNext = useRef<"always" | "if-past" | null>(null);
+
+  // Line the first result up just below the sticky filter bar.
+  function showResults(when: "always" | "if-past") {
+    const bar = filterBarRef.current;
+    const results = resultsRef.current;
+    if (!bar || !results) return;
+    const barBottom = (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight;
+    const distance = results.getBoundingClientRect().top - barBottom;
+    if (when === "if-past" && distance >= 0) return;
+    const smooth =
+      Math.abs(distance) < window.innerHeight && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollBy({ top: distance, behavior: smooth ? "smooth" : "instant" });
   }
 
+  // Runs once the new filter is on screen. Back/forward leaves the flag unset, so the router restores the old position.
+  useEffect(() => {
+    const when = showResultsNext.current;
+    showResultsNext.current = null;
+    if (when) showResults(when);
+  }, [catId, cal, q]);
+
+  // resetScroll: false stops the router jumping to the top of the page on every filter change.
   function setCat(id: string) {
-    navigate({ search: (prev: z.infer<typeof menuSchema>) => ({ ...prev, catId: id || undefined }) });
+    if (id === catId) return showResults("always");
+    showResultsNext.current = "always";
+    navigate({
+      search: (prev: z.infer<typeof menuSchema>) => ({ ...prev, catId: id || undefined }),
+      resetScroll: false,
+    });
   }
   function setCal(id: CalId) {
-    navigate({ search: (prev: z.infer<typeof menuSchema>) => ({ ...prev, cal: id === "all" ? undefined : id }) });
+    if (id === cal) return showResults("always");
+    showResultsNext.current = "always";
+    navigate({
+      search: (prev: z.infer<typeof menuSchema>) => ({ ...prev, cal: id === "all" ? undefined : id }),
+      resetScroll: false,
+    });
+  }
+  function setSearch(value: string) {
+    setQuery(value);
+    showResultsNext.current = "if-past";
+    navigate({
+      search: (prev: z.infer<typeof menuSchema>) => ({ ...prev, q: value || undefined }),
+      replace: true,
+      resetScroll: false,
+    });
   }
   function toggleExpand(id: string) {
     setExpanded((prev) => {
@@ -309,10 +348,7 @@ function MenuPage() {
                     {i > 0 && <span className="text-accent/50 text-xl leading-none">·</span>}
                     <button
                       onClick={() => {
-                        if (catId) {
-                          setCat(catId);
-                          setTimeout(() => scrollToSection(catId), 80);
-                        }
+                        if (catId) setCat(catId);
                       }}
                       className="flex items-baseline rounded-md border border-accent/50 bg-accent/10 px-2.5 py-1.5 md:px-3.5 md:py-2 cursor-pointer hover:bg-accent/20 hover:border-accent transition-colors"
                     >
@@ -351,31 +387,19 @@ function MenuPage() {
 
 
       {/* Sticky filter bar */}
-      <section className="sticky top-16 z-30 bg-background/95 backdrop-blur-md border-y border-border">
+      <section ref={filterBarRef} className="sticky top-20 lg:top-28 z-30 bg-background/95 backdrop-blur-md border-y border-border">
         <div className="md:hidden max-w-7xl mx-auto px-4 md:px-6 py-3 flex items-center gap-2">
           <div className="relative flex-1 min-w-0">
             <Search className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                navigate({
-                  search: (prev: z.infer<typeof menuSchema>) => ({ ...prev, q: e.target.value || undefined }),
-                  replace: true,
-                });
-              }}
+              onChange={(e) => setSearch(e.target.value)}
               placeholder="Search the menu"
               className="bg-surface border border-border pl-9 pr-9 h-11 w-full text-sm outline-none focus:border-accent placeholder:text-muted-foreground"
             />
             {query && (
               <button
-                onClick={() => {
-                  setQuery("");
-                  navigate({
-                    search: (prev: z.infer<typeof menuSchema>) => ({ ...prev, q: undefined }),
-                    replace: true,
-                  });
-                }}
+                onClick={() => setSearch("")}
                 aria-label="Clear search"
                 className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-muted-foreground hover:text-foreground"
               >
@@ -486,13 +510,7 @@ function MenuPage() {
                   <Search className="size-4 mr-3 shrink-0 text-accent" aria-hidden="true" />
                   <input
                     value={query}
-                    onChange={(e) => {
-                      setQuery(e.target.value);
-                      navigate({
-                        search: (prev: z.infer<typeof menuSchema>) => ({ ...prev, q: e.target.value || undefined }),
-                        replace: true,
-                      });
-                    }}
+                    onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search the menu"
                     aria-label="Search the menu"
                     className="bg-transparent border-none outline-none w-full text-base text-foreground placeholder:text-muted-foreground py-3"
@@ -609,6 +627,7 @@ function MenuPage() {
       </section>
 
 
+      <div ref={resultsRef} />
       {(!catId || isDailyTab) && <DailySpecialsStrip />}
 
       {/* Menu list */}
