@@ -27,7 +27,7 @@ export const Route = createFileRoute("/events")({
 });
 
 function EventsPage() {
-  const upcomingEvents = usePartyShows();
+  const { items: upcomingEvents, status: eventsStatus } = usePartyShows();
   const fallbacks = [concertImg, djImg, celebrationImg];
 
   return (
@@ -77,7 +77,23 @@ function EventsPage() {
               </div>
               <Calendar className="size-7 text-accent" />
             </div>
-            {upcomingEvents.length === 0 ? <p className="text-muted-foreground py-6 border-y border-border">New events will be announced soon.</p> : (
+            {eventsStatus === "loading" ? (
+              <div role="status" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <span className="sr-only">Loading upcoming events</span>
+                <div aria-hidden="true" className="border-b border-border pb-5 animate-pulse">
+                  <div className="aspect-[4/5] mb-4 rounded-sm bg-surface" />
+                  <div className="h-3 w-2/5 mb-3 bg-surface" />
+                  <div className="h-6 w-4/5 mb-2 bg-surface" />
+                  <div className="h-4 w-3/5 bg-surface" />
+                </div>
+              </div>
+            ) : upcomingEvents.length === 0 ? (
+              <p className="text-muted-foreground py-6 border-y border-border">
+                {eventsStatus === "failed"
+                  ? "We couldn't load the events list. Please refresh the page to try again."
+                  : "New events will be announced soon."}
+              </p>
+            ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 {upcomingEvents.map((event, index) => (
                   <article key={event.id} className="group border-b border-border pb-5" data-media-reveal>

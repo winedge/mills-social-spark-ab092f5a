@@ -108,15 +108,19 @@ export function usePartySpaces() {
 
 export function usePartyShows() {
   const [items, setItems] = useState<DbPartyShow[]>([]);
+  const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   useEffect(() => {
     supabase
       .from("party_shows")
       .select("*")
       .eq("active", true)
       .order("sort_order")
-      .then(({ data }) => setItems((data ?? []) as DbPartyShow[]));
+      .then(({ data, error }) => {
+        setItems((data ?? []) as DbPartyShow[]);
+        setStatus(error ? "failed" : "ready");
+      });
   }, []);
-  return items;
+  return { items, status };
 }
 
 export function useSportsSchedule() {
