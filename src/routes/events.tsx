@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { ShortsShowcase } from "@/components/shorts-showcase";
 import { EVENT_SHORTS } from "@/lib/shorts";
 import { StorageImage } from "@/components/storage-image";
-import { BlobDotsBackground } from "@/components/blob-dots-background";
 import concertImg from "@/assets/party-concert.jpg";
 import djImg from "@/assets/party-dj.jpg";
 import celebrationImg from "@/assets/party-celebration.jpg";
@@ -36,11 +35,18 @@ function EventsPage() {
       <SiteHeader />
 
       <main className="flex-grow pb-24">
-        {/* Hero Section: animated background edge to edge, with a dark overlay so the text stays readable */}
+        {/* Hero Section: Flex Room photo edge to edge, with a dark overlay so the text stays readable */}
         <section className="relative isolate overflow-hidden mb-16 md:mb-20">
-          <BlobDotsBackground />
-          <div aria-hidden="true" className="absolute inset-0 z-[2] bg-black/60 md:bg-transparent md:bg-gradient-to-r md:from-black/75 md:via-black/45 md:to-black/10" />
-          {/* Soft bottom edge: the animation blurs and fades into the page instead of ending on a hard line */}
+          <img
+            src="/venue/flex-room.webp"
+            srcSet="/venue/flex-room-800.webp 800w, /venue/flex-room.webp 1536w"
+            sizes="(max-width: 767px) 220vw, 100vw"
+            alt="Lounge seating and screens in the Flex Room at Mill's Modern Social"
+            fetchPriority="high"
+            className="absolute inset-0 size-full object-cover object-[60%_35%] md:object-[50%_40%]"
+          />
+          <div aria-hidden="true" className="absolute inset-0 z-[2] bg-black/65 md:bg-transparent md:bg-gradient-to-r md:from-black/85 md:via-black/60 md:to-black/15" />
+          {/* Soft bottom edge: the photo blurs and fades into the page instead of ending on a hard line */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] h-40 md:h-56 backdrop-blur-md [mask-image:linear-gradient(to_bottom,transparent,black)]"
