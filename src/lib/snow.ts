@@ -3,7 +3,7 @@ export const SNOW_ENDS = Date.parse("2026-12-26T00:00:00-07:00");
 
 /** Snow falls on the public pages until Christmas is over; staff and guest Wi-Fi pages stay plain. */
 export const isSnowing = (pathname: string, now = Date.now()) =>
-  now < SNOW_ENDS && !/^\/(admin|wifi)(\/|$)/.test(pathname);
+  now < SNOW_ENDS && !/^\/(admin|join|wifi)(\/|$)/.test(pathname);
 
 export type Flake = { x: number; y: number; depth: number; phase: number };
 

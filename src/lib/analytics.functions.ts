@@ -21,13 +21,8 @@ export const getAnalytics = createServerFn({ method: "POST" })
   .inputValidator((raw: unknown) => RangeInput.parse(raw))
   .handler(async ({ data, context }): Promise<AnalyticsStats> => {
     const { supabase, userId } = context;
-    const { data: role } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", userId)
-      .eq("role", "admin")
-      .maybeSingle();
-    if (!role) throw new Error("Forbidden");
+    const { mayAccess } = await import("./team-access.server");
+    if (!(await mayAccess(supabase, userId, "traffic", "view"))) throw new Error("Forbidden");
 
     const now = Date.now();
     const days = data.range === "week" ? 7 : data.range === "month" ? 30 : 365;

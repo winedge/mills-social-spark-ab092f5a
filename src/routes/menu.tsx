@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { StorageImage } from "@/components/storage-image";
 import { SiteFooter } from "@/components/site-footer";
 import { useMenuItems, useMenuCategories, useDailySpecialsState, type DbMenuCategory, type DbDailySpecial } from "@/lib/content";
+import { isSoldOut } from "@/lib/venue-day";
 import {
   Dialog,
   DialogContent,
@@ -769,7 +770,8 @@ function MenuPage() {
                           )}
                         </div>
                         <div className="mt-2 flex items-center justify-between">
-                          <div className="font-mono text-accent text-lg">{i.price}</div>
+                          <div className={`font-mono text-lg ${isSoldOut(i) ? "text-muted-foreground line-through" : "text-accent"}`}>{i.price}</div>
+                          {isSoldOut(i) && <span className="border border-red-500/60 px-2 py-0.5 text-xs font-semibold text-red-400">Sold out today</span>}
                           {i.calories != null && i.calories > 0 && (
                             <div className="font-mono text-[10px] text-muted-foreground tracking-widest">
                               {i.calories} CAL

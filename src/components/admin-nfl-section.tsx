@@ -3,8 +3,10 @@ import { Loader2, Tv, RefreshCw, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getNflGames, type NflGame } from "@/lib/nfl.functions";
 import { formatKickoff } from "@/components/nfl-section";
+import { useCan } from "@/components/admin-ui";
 
 export function AdminNflSection() {
+  const { canEdit } = useCan();
   const [games, setGames] = useState<NflGame[]>([]);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [loading, setLoading] = useState(true);
@@ -160,7 +162,7 @@ export function AdminNflSection() {
                     </td>
                     <td className="px-4 py-3">
                       <button
-                        disabled={saving === g.gameId}
+                        disabled={!canEdit || saving === g.gameId}
                         onClick={() => toggle(g, !on)}
                         className={`inline-flex items-center gap-2 px-3 h-8 text-[10px] font-bold uppercase tracking-widest border transition-colors ${
                           on

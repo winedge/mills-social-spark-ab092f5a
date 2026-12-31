@@ -2,7 +2,7 @@
 export const ADMIN_PAGES = [
   "overview", "reservations", "spaces", "menu", "categories", "party", "sports", "ufc", "nfl",
   "specials", "pulse", "marquee", "hero", "messages", "subscribers", "contactinfo", "settings",
-  "unifi", "careers", "applications", "wifi", "wifiguests", "credentials",
+  "unifi", "careers", "applications", "wifi", "wifiguests", "credentials", "team", "trash",
 ] as const;
 export type AdminPageId = (typeof ADMIN_PAGES)[number];
 
@@ -10,7 +10,9 @@ export type AdminPageId = (typeof ADMIN_PAGES)[number];
 export const PARTY_TABS = ["spaces", "shows", "events-gallery", "party-gallery"] as const;
 export const UFC_TABS = ["streaming", "images"] as const;
 export const OVERVIEW_TABS = ["traffic", "visitors", "views", "active"] as const;
-const TABS: Partial<Record<AdminPageId, readonly string[]>> = { overview: OVERVIEW_TABS, party: PARTY_TABS, ufc: UFC_TABS };
+export const BOOKING_TABS = ["requests", "tonight", "week", "reports"] as const;
+export const TEAM_TABS = ["members", "teams", "roles", "activity"] as const;
+const TABS: Partial<Record<AdminPageId, readonly string[]>> = { overview: OVERVIEW_TABS, reservations: BOOKING_TABS, party: PARTY_TABS, ufc: UFC_TABS, team: TEAM_TABS };
 
 export type AdminSearch = { page?: AdminPageId; tab?: string };
 

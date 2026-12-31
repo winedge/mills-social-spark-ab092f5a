@@ -10,7 +10,7 @@ const REDIRECTS: Record<string, string> = {
 export const TRAP_PATH = "/guest-list-export";
 
 /** Never listed on Google, even after go-live. */
-const PRIVATE_PREFIXES = ["/admin", "/wifi"];
+const PRIVATE_PREFIXES = ["/admin", "/join", "/reset", "/wifi"];
 
 const text = (body: string, type: string) =>
   new Response(body, { headers: { "content-type": `${type}; charset=utf-8`, "cache-control": "public, max-age=3600" } });

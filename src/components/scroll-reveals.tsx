@@ -1,11 +1,12 @@
 import { useEffect } from "react";
 import { useLocation } from "@tanstack/react-router";
+import { isStaffPath } from "@/lib/team-access";
 
 /** Progressive enhancement: content stays visible without JS or with reduced motion. */
 export function ScrollReveals() {
   const { pathname } = useLocation();
   useEffect(() => {
-    if (pathname === "/admin" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (isStaffPath(pathname) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const marked = new Set<Element>();
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {

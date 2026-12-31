@@ -1,7 +1,7 @@
 import { supabaseAdmin } from "../integrations/supabase/client.server";
 import { renderEmail } from "./email-template";
 import { createThrottle, guestConfirmation } from "./guest-confirmation";
-import { resolveRecipients, type MailRoute } from "./mail-routes";
+import { INFO_BCC, resolveRecipients, type MailRoute } from "./mail-routes";
 import { sendSmtp, smtpConfig, type Mail } from "./smtp.server";
 import type { StaffEmail } from "./staff-emails";
 
@@ -53,6 +53,16 @@ export async function sendRoutedEmail(
 }
 
 const mayConfirm = createThrottle();
+
+/** An invitation goes to that person only: its link is secret, so info@ gets no copy. */
+export async function sendTeamInvite(email: string, { subject, content }: StaffEmail): Promise<boolean> {
+  return deliver("team invitation", { to: email, replyTo: INFO_BCC, subject, ...renderEmail(content) });
+}
+
+/** What staff decided about a booking. Replies go to the mailbox that handles that form. */
+export async function sendGuestAnswer(route: MailRoute, email: string, { subject, content }: StaffEmail): Promise<boolean> {
+  return deliver(`${route} answer`, { to: email, replyTo: resolveRecipients(route).to, subject, ...renderEmail(content) });
+}
 
 /** Tell the guest their form arrived. */
 export async function sendGuestConfirmation(

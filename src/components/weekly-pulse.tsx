@@ -32,11 +32,11 @@ const GRID: Record<number, string> = {
 };
 
 export function WeeklyPulse() {
-  const { items, loading } = useWeeklyPulseState();
+  const { items, off, loading } = useWeeklyPulseState();
   const { event, live, loading: ufcLoading } = useNextUfcCard();
   if (loading || ufcLoading) return <WeeklyPulseSkeleton />;
 
-  const schedule = items.length
+  const schedule = items.length || off
     ? items.map((s, i) => ({
         days: s.days_label,
         title: s.title,
@@ -46,6 +46,7 @@ export function WeeklyPulse() {
       }))
     : FALLBACK;
   const count = schedule.length + (event ? 1 : 0);
+  if (!count) return <p className="text-center text-muted-foreground">Nothing planned right now. Please check back soon.</p>;
 
   return (
     <div

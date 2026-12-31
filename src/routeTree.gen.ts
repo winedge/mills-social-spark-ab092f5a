@@ -14,10 +14,12 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CareersRouteImport } from './routes/careers'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as EventsRouteImport } from './routes/events'
+import { Route as JoinRouteImport } from './routes/join'
 import { Route as MenuRouteImport } from './routes/menu'
 import { Route as PartyRouteImport } from './routes/party'
 import { Route as PlayRouteImport } from './routes/play'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ResetRouteImport } from './routes/reset'
 import { Route as SportsRouteImport } from './routes/sports'
 import { Route as WifiRouteImport } from './routes/wifi'
 import { Route as EventsGalleryRouteImport } from './routes/events_.gallery'
@@ -48,6 +50,11 @@ const EventsRoute = EventsRouteImport.update({
   path: '/events',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JoinRoute = JoinRouteImport.update({
+  id: '/join',
+  path: '/join',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MenuRoute = MenuRouteImport.update({
   id: '/menu',
   path: '/menu',
@@ -66,6 +73,11 @@ const PlayRoute = PlayRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetRoute = ResetRouteImport.update({
+  id: '/reset',
+  path: '/reset',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SportsRoute = SportsRouteImport.update({
@@ -95,10 +107,12 @@ export interface FileRoutesByFullPath {
   '/careers': typeof CareersRoute
   '/contact': typeof ContactRoute
   '/events': typeof EventsRoute
+  '/join': typeof JoinRoute
   '/menu': typeof MenuRoute
   '/party': typeof PartyRoute
   '/play': typeof PlayRoute
   '/privacy': typeof PrivacyRoute
+  '/reset': typeof ResetRoute
   '/sports': typeof SportsRoute
   '/wifi': typeof WifiRoute
   '/events/gallery': typeof EventsGalleryRoute
@@ -110,10 +124,12 @@ export interface FileRoutesByTo {
   '/careers': typeof CareersRoute
   '/contact': typeof ContactRoute
   '/events': typeof EventsRoute
+  '/join': typeof JoinRoute
   '/menu': typeof MenuRoute
   '/party': typeof PartyRoute
   '/play': typeof PlayRoute
   '/privacy': typeof PrivacyRoute
+  '/reset': typeof ResetRoute
   '/sports': typeof SportsRoute
   '/wifi': typeof WifiRoute
   '/events/gallery': typeof EventsGalleryRoute
@@ -126,10 +142,12 @@ export interface FileRoutesById {
   '/careers': typeof CareersRoute
   '/contact': typeof ContactRoute
   '/events': typeof EventsRoute
+  '/join': typeof JoinRoute
   '/menu': typeof MenuRoute
   '/party': typeof PartyRoute
   '/play': typeof PlayRoute
   '/privacy': typeof PrivacyRoute
+  '/reset': typeof ResetRoute
   '/sports': typeof SportsRoute
   '/wifi': typeof WifiRoute
   '/events_/gallery': typeof EventsGalleryRoute
@@ -143,10 +161,12 @@ export interface FileRouteTypes {
     | '/careers'
     | '/contact'
     | '/events'
+    | '/join'
     | '/menu'
     | '/party'
     | '/play'
     | '/privacy'
+    | '/reset'
     | '/sports'
     | '/wifi'
     | '/events/gallery'
@@ -158,10 +178,12 @@ export interface FileRouteTypes {
     | '/careers'
     | '/contact'
     | '/events'
+    | '/join'
     | '/menu'
     | '/party'
     | '/play'
     | '/privacy'
+    | '/reset'
     | '/sports'
     | '/wifi'
     | '/events/gallery'
@@ -173,10 +195,12 @@ export interface FileRouteTypes {
     | '/careers'
     | '/contact'
     | '/events'
+    | '/join'
     | '/menu'
     | '/party'
     | '/play'
     | '/privacy'
+    | '/reset'
     | '/sports'
     | '/wifi'
     | '/events_/gallery'
@@ -189,10 +213,12 @@ export interface RootRouteChildren {
   CareersRoute: typeof CareersRoute
   ContactRoute: typeof ContactRoute
   EventsRoute: typeof EventsRoute
+  JoinRoute: typeof JoinRoute
   MenuRoute: typeof MenuRoute
   PartyRoute: typeof PartyRoute
   PlayRoute: typeof PlayRoute
   PrivacyRoute: typeof PrivacyRoute
+  ResetRoute: typeof ResetRoute
   SportsRoute: typeof SportsRoute
   WifiRoute: typeof WifiRoute
   EventsGalleryRoute: typeof EventsGalleryRoute
@@ -236,6 +262,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EventsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/join': {
+      id: '/join'
+      path: '/join'
+      fullPath: '/join'
+      preLoaderRoute: typeof JoinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/menu': {
       id: '/menu'
       path: '/menu'
@@ -262,6 +295,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset': {
+      id: '/reset'
+      path: '/reset'
+      fullPath: '/reset'
+      preLoaderRoute: typeof ResetRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sports': {
@@ -301,10 +341,12 @@ const rootRouteChildren: RootRouteChildren = {
   CareersRoute: CareersRoute,
   ContactRoute: ContactRoute,
   EventsRoute: EventsRoute,
+  JoinRoute: JoinRoute,
   MenuRoute: MenuRoute,
   PartyRoute: PartyRoute,
   PlayRoute: PlayRoute,
   PrivacyRoute: PrivacyRoute,
+  ResetRoute: ResetRoute,
   SportsRoute: SportsRoute,
   WifiRoute: WifiRoute,
   EventsGalleryRoute: EventsGalleryRoute,

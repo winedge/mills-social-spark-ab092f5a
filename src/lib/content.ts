@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { showing, type Scheduled } from "./venue-day";
 
 export type DbMenuItem = {
   id: string;
@@ -13,6 +14,7 @@ export type DbMenuItem = {
   image_url: string | null;
   sort_order: number;
   active: boolean;
+  sold_out_on?: string | null;
 };
 
 export type DbMenuCategory = {
@@ -35,7 +37,7 @@ export type DbPartySpace = {
   active: boolean;
 };
 
-export type DbPartyShow = {
+export type DbPartyShow = Scheduled & {
   id: string;
   date_label: string;
   time_label: string;
@@ -48,7 +50,7 @@ export type DbPartyShow = {
   active: boolean;
 };
 
-export type DbSportsRow = {
+export type DbSportsRow = Scheduled & {
   id: string;
   league: string;
   when_label: string;
@@ -116,7 +118,7 @@ export function usePartyShows() {
       .eq("active", true)
       .order("sort_order")
       .then(({ data, error }) => {
-        setItems((data ?? []) as DbPartyShow[]);
+        setItems(showing((data ?? []) as DbPartyShow[]));
         setStatus(error ? "failed" : "ready");
       });
   }, []);
@@ -131,12 +133,12 @@ export function useSportsSchedule() {
       .select("*")
       .eq("active", true)
       .order("sort_order")
-      .then(({ data }) => setItems((data ?? []) as DbSportsRow[]));
+      .then(({ data }) => setItems(showing((data ?? []) as DbSportsRow[])));
   }, []);
   return items;
 }
 
-export type DbDailySpecial = {
+export type DbDailySpecial = Scheduled & {
   id: string;
   day: string;
   badge: string;
@@ -148,7 +150,7 @@ export type DbDailySpecial = {
   active: boolean;
 };
 
-export type DbWeeklyPulse = {
+export type DbWeeklyPulse = Scheduled & {
   id: string;
   days_label: string;
   title: string;
@@ -159,8 +161,10 @@ export type DbWeeklyPulse = {
   active: boolean;
 };
 
+/** `off`: there are entries, but their dates keep all of them off the website today. */
 export function useDailySpecialsState() {
   const [items, setItems] = useState<DbDailySpecial[]>([]);
+  const [off, setOff] = useState(false);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     supabase
@@ -169,19 +173,24 @@ export function useDailySpecialsState() {
       .eq("active", true)
       .order("sort_order")
       .then(({ data }) => {
-        setItems((data ?? []) as DbDailySpecial[]);
+        const all = (data ?? []) as DbDailySpecial[];
+        const now = showing(all);
+        setItems(now);
+        setOff(all.length > 0 && now.length === 0);
         setLoading(false);
       });
   }, []);
-  return { items, loading };
+  return { items, off, loading };
 }
 
 export function useDailySpecials() {
   return useDailySpecialsState().items;
 }
 
+/** `off`: there are entries, but their dates keep all of them off the website today. */
 export function useWeeklyPulseState() {
   const [items, setItems] = useState<DbWeeklyPulse[]>([]);
+  const [off, setOff] = useState(false);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     supabase
@@ -190,11 +199,14 @@ export function useWeeklyPulseState() {
       .eq("active", true)
       .order("sort_order")
       .then(({ data }) => {
-        setItems((data ?? []) as DbWeeklyPulse[]);
+        const all = (data ?? []) as DbWeeklyPulse[];
+        const now = showing(all);
+        setItems(now);
+        setOff(all.length > 0 && now.length === 0);
         setLoading(false);
       });
   }, []);
-  return { items, loading };
+  return { items, off, loading };
 }
 
 export function useWeeklyPulse() {

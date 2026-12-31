@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { Loader2, Tv, RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getUfcFights, type UfcEvent } from "@/lib/ufc.functions";
+import { useCan } from "@/components/admin-ui";
 
 function fmt(iso: string | null) {
   if (!iso) return "TBD";
@@ -14,6 +15,7 @@ function fmt(iso: string | null) {
 }
 
 export function AdminUfcSection() {
+  const { canEdit } = useCan();
   const [events, setEvents] = useState<UfcEvent[]>([]);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [loading, setLoading] = useState(true);
@@ -101,7 +103,7 @@ export function AdminUfcSection() {
                     </td>
                     <td className="px-4 py-3">
                       <button
-                        disabled={saving === e.eventId}
+                        disabled={!canEdit || saving === e.eventId}
                         onClick={() => toggle(e, !on)}
                         className={`inline-flex items-center gap-2 px-3 h-8 text-[10px] font-bold uppercase tracking-widest border transition-colors ${
                           on ? "bg-accent text-primary-foreground border-accent" : "border-border text-muted-foreground hover:border-accent"

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Wifi } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { isStaffPath } from "@/lib/team-access";
 
 /** How long a visitor browses before the Wi-Fi offer appears. */
 const WIFI_PROMPT_DELAY_MS = 45_000;
@@ -10,7 +11,7 @@ export function WifiPrompt() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
   const shown = useRef(false);
-  const excluded = pathname.startsWith("/wifi") || pathname.startsWith("/admin");
+  const excluded = pathname.startsWith("/wifi") || isStaffPath(pathname);
 
   useEffect(() => {
     if (excluded || shown.current) return;

@@ -1,5 +1,6 @@
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { isStaffPath } from "@/lib/team-access";
 
 const MIN_VISIBLE_MS = 900;
 
@@ -75,7 +76,7 @@ export function RoutePreloader() {
     }
   }, [isPending, mounted, visible]);
 
-  if (!mounted || !visible || pathname === "/wifi" || pathname.startsWith("/admin")) return null;
+  if (!mounted || !visible || pathname === "/wifi" || isStaffPath(pathname)) return null;
 
   return (
     <div

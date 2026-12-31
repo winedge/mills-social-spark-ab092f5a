@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
+import { isStaffPath } from "@/lib/team-access";
 
 const SESSION_KEY = "mm_session_id";
 
@@ -22,7 +23,7 @@ export function AnalyticsTracker() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (pathname.startsWith("/admin") || pathname === "/wifi") return; // exclude admin and captive-portal visits
+    if (isStaffPath(pathname) || pathname === "/wifi") return; // exclude admin and captive-portal visits
     const session_id = getSessionId();
     const payload = {
       path: pathname,

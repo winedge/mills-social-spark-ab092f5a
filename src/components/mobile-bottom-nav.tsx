@@ -1,5 +1,6 @@
 import { useRouterState } from "@tanstack/react-router";
 import { Trophy, CircleDot, Utensils, PartyPopper, Phone, type LucideIcon } from "lucide-react";
+import { isStaffPath } from "@/lib/team-access";
 
 const ACCENT = "#38bdf8";
 const ACCENT_SOFT = "rgba(56,189,248,0.55)";
@@ -29,7 +30,7 @@ function isActivePath(pathname: string, to: string) {
 export function MobileBottomNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
-  if (pathname === "/wifi" || pathname.startsWith("/admin")) return null;
+  if (pathname === "/wifi" || isStaffPath(pathname)) return null;
 
   return (
     <nav

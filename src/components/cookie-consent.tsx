@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { loadTracking, readConsent, saveConsent, trackCall, trackingAvailable, trackPage } from "@/lib/marketing";
+import { isStaffPath } from "@/lib/team-access";
 
 /** Asks once before loading Google Analytics and Facebook Pixel, then tracks pages and phone taps. */
 export function CookieConsent() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const excluded = pathname.startsWith("/admin") || pathname === "/wifi";
+  const excluded = isStaffPath(pathname) || pathname === "/wifi";
   const [ask, setAsk] = useState(false);
 
   useEffect(() => {

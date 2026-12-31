@@ -340,7 +340,7 @@ function MarqueeImagesSlider({ images }: { images: string[] }) {
 }
 
 function DailySpecials() {
-  const { items: dbSpecials, loading: specialsLoading } = useDailySpecialsState();
+  const { items: dbSpecials, off, loading: specialsLoading } = useDailySpecialsState();
   const specialImgs = [menuBurger.url, menuWings.url, menuCocktail.url];
   const dailySpecials = dbSpecials.length
     ? dbSpecials.map((s, i) => ({
@@ -353,6 +353,7 @@ function DailySpecials() {
       }))
     : fallbackSpecials;
   if (specialsLoading) return <DailySpecialsSkeleton />;
+  if (off) return <p className="text-muted-foreground">No specials today. The full menu is served as always.</p>;
   return <SpecialsSlider specials={dailySpecials} />;
 }
 

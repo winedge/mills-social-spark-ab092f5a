@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { DeleteOnly, EditOnly } from "@/components/admin-ui";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, Plus, Trash2, Search, Upload } from "lucide-react";
 
@@ -73,13 +74,13 @@ export function UfcFighterImageManager() {
               className="w-full bg-surface border border-border pl-10 pr-4 h-10 text-sm focus:border-accent outline-none"
             />
           </div>
-          <button
+          <EditOnly><button
             onClick={clearCache}
             disabled={busy}
             className="px-4 h-10 border border-border text-[10px] font-bold uppercase tracking-widest hover:bg-muted/50 disabled:opacity-50"
           >
             {busy ? "Clearing..." : "Clear Feed Cache"}
-          </button>
+          </button></EditOnly>
         </div>
 
         <div className="relative flex-1 max-w-sm">
@@ -92,12 +93,12 @@ export function UfcFighterImageManager() {
             className="w-full bg-surface border border-border pl-10 pr-4 h-10 text-sm focus:border-accent outline-none"
           />
         </div>
-        <button 
+        <EditOnly><button 
           onClick={() => setIsAdding(true)}
           className="inline-flex items-center gap-2 px-4 h-10 bg-accent text-primary-foreground text-xs font-bold uppercase tracking-widest hover:brightness-110"
         >
           <Plus className="size-4" /> Add Override
-        </button>
+        </button></EditOnly>
       </div>
 
       {isAdding && (
@@ -126,12 +127,12 @@ export function UfcFighterImageManager() {
                   {o.image_url}
                 </div>
               </div>
-              <button 
+              <DeleteOnly><button 
                 onClick={() => remove(o.fighter_name)}
                 className="absolute top-2 right-2 p-1.5 text-muted-foreground hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
               >
                 <Trash2 className="size-4" />
-              </button>
+              </button></DeleteOnly>
             </div>
           ))}
         </div>

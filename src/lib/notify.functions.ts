@@ -68,13 +68,8 @@ export const sendCustomerConfirmation = createServerFn({ method: "POST" })
   .inputValidator((raw: unknown) => ConfirmInput.parse(raw))
   .handler(async ({ data, context }): Promise<{ sent: boolean; fallbackUrl: string }> => {
     const { supabase, userId } = context;
-    const { data: role } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", userId)
-      .eq("role", "admin")
-      .maybeSingle();
-    if (!role) throw new Error("Forbidden");
+    const { mayAccess } = await import("./team-access.server");
+    if (!(await mayAccess(supabase, userId, "bookings", "edit"))) throw new Error("Forbidden");
 
     const { sendWhatsApp } = await import("./notify.server");
     const {

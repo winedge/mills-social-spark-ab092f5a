@@ -138,3 +138,19 @@ export function newsletterEmail(email: string): StaffEmail {
     },
   };
 }
+
+/** Goes to the new team member themselves, not to the venue's mailboxes. */
+export function teamInviteEmail(m: { name: string; teams: { name: string; role: string }[]; link: string }): StaffEmail {
+  return {
+    subject: "Your invitation to the Mill's team",
+    content: {
+      eyebrow: "Team invitation",
+      title: `Welcome to the team, ${m.name}`,
+      preview: "Choose a password to open the admin panel.",
+      intro: "You have been added to the Mill's admin panel. Choose a password and you are in.",
+      rows: m.teams.map((t) => ({ label: "Team", value: `${t.name} (${t.role})` })),
+      buttons: [{ label: "Accept the invitation", href: m.link }],
+      note: "This link is only for you. It works once and expires in 7 days. If you did not expect it, you can ignore this email.",
+    },
+  };
+}

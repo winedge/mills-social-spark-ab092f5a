@@ -16,6 +16,7 @@ import { MobileBottomNav } from "../components/mobile-bottom-nav";
 import { RoutePreloader } from "../components/route-preloader";
 import { ReservationModal } from "../components/reservation-modal";
 import { CookieConsent } from "../components/cookie-consent";
+import { RESET_REDIRECT } from "../lib/password";
 import { businessSchema } from "../lib/seo";
 import { AnalyticsTracker } from "../components/analytics-tracker";
 import { ScrollReveals } from "../components/scroll-reveals";
@@ -109,7 +110,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     scripts: isGuestWifiPage
       ? []
-      : [{ type: "application/ld+json", children: JSON.stringify(businessSchema()) }],
+      : [{ children: RESET_REDIRECT }, { type: "application/ld+json", children: JSON.stringify(businessSchema()) }],
     };
   },
   shellComponent: RootShell,

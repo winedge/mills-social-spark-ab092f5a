@@ -17,6 +17,8 @@ test("the demo is hidden from Google; the live site only hides private pages", (
   assert.equal(shouldHideFromSearch("/", false), true);
   assert.equal(shouldHideFromSearch("/menu", true), false);
   assert.equal(shouldHideFromSearch("/admin", true), true);
+  assert.equal(shouldHideFromSearch("/join", true), true);
+  assert.equal(shouldHideFromSearch("/reset", true), true);
   assert.equal(shouldHideFromSearch("/wifi", true), true);
 });
 

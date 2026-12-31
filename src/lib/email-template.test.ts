@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { emailLink, mailto, niceDate, niceTime, renderEmail } from "./email-template";
 import { guestConfirmation } from "./guest-confirmation";
 import { MAIL_ROUTES, type MailRoute } from "./mail-routes";
-import { careerEmail, inquiryEmail, partyEmail, tableEmail } from "./staff-emails";
+import { careerEmail, inquiryEmail, partyEmail, tableEmail, teamInviteEmail } from "./staff-emails";
 
 const guest = { name: "Sam Lee", email: "sam@example.com", phone: "(480) 555-0100" };
 
@@ -62,4 +62,13 @@ test("every guest email has a heading, stays under Gmail's cut-off and leaves no
 test("links use the demo address until go-live", () => {
   assert.equal(emailLink("/menu", false), "https://demo.millsmodernsocial.com/menu");
   assert.equal(emailLink("/menu", true), "https://millsmodernsocial.com/menu");
+});
+
+test("a team invitation shows the team, the link and nothing a name could smuggle in", () => {
+  const link = `https://millsmodernsocial.com/join#${"a1".repeat(32)}`;
+  const { subject, content } = teamInviteEmail({ name: "<b>Hana</b>", teams: [{ name: "Front of house", role: "Host" }], link });
+  const { html, text } = renderEmail(content);
+  assert.ok(html.includes(`href="${link}"`) && text.includes(link));
+  assert.ok(html.includes("Front of house (Host)") && !html.includes("<b>Hana"));
+  assert.equal(subject.includes("Hana"), false);
 });

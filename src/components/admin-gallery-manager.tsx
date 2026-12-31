@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, Trash2, Upload, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StorageImage, useStorageUrl } from "@/components/storage-image";
+import { DeleteOnly, EditOnly, useCan } from "@/components/admin-ui";
 import { supabase } from "@/integrations/supabase/client";
 import { loadGalleryMedia, saveGalleryMedia, type GalleryMedia, type GalleryVariant } from "@/lib/gallery-media";
 
@@ -11,6 +12,7 @@ function Preview({ item }: { item: GalleryMedia }) {
 }
 
 export function AdminGalleryManager({ variant }: { variant: GalleryVariant }) {
+  const { canEdit } = useCan();
   const [items, setItems] = useState<GalleryMedia[]>([]);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
@@ -31,7 +33,7 @@ export function AdminGalleryManager({ variant }: { variant: GalleryVariant }) {
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h3 className="font-display text-2xl uppercase">{variant === "events" ? "Moments at Mill's" : "Made for your moments"}</h3>
-      <Button disabled={busy} onClick={() => picker.current?.click()}><Upload className="size-4" /> Upload photos / videos</Button>
+      <EditOnly><Button disabled={busy} onClick={() => picker.current?.click()}><Upload className="size-4" /> Upload photos / videos</Button></EditOnly>
       <input ref={picker} type="file" multiple accept="image/*,video/*" aria-label={`Upload ${variant} gallery files`} className="hidden" disabled={busy} onChange={async (event) => {
         const files = Array.from(event.target.files ?? []);
         if (!files.length) return;
@@ -61,17 +63,17 @@ export function AdminGalleryManager({ variant }: { variant: GalleryVariant }) {
       {items.map((item, index) => <article key={item.src} className="border border-border overflow-hidden rounded-sm">
         <Preview item={item} />
         <div className="p-3 space-y-3">
-          <input aria-label={`Media title ${index + 1}`} value={item.title} disabled={busy} className="w-full h-10 px-3 border border-border bg-background text-sm" onChange={(e) => { setSaved(false); setItems((current) => current.map((media, i) => i === index ? { ...media, title: e.target.value } : media)); }} />
+          <input aria-label={`Media title ${index + 1}`} value={item.title} disabled={busy || !canEdit} className="w-full h-10 px-3 border border-border bg-background text-sm" onChange={(e) => { setSaved(false); setItems((current) => current.map((media, i) => i === index ? { ...media, title: e.target.value } : media)); }} />
           <div className="flex justify-between gap-2">
-            <Button variant="outline" size="sm" disabled={busy} onClick={async () => { setBusy(true); setError(""); try { await persist(items); } catch { setError("Couldn't save changes. Please try again."); } finally { setBusy(false); } }}><Save className="size-4" /> Save title</Button>
-            <Button variant="outline" size="icon" disabled={busy} aria-label={`Remove ${item.title}`} onClick={async () => {
+            <EditOnly><Button variant="outline" size="sm" disabled={busy} onClick={async () => { setBusy(true); setError(""); try { await persist(items); } catch { setError("Couldn't save changes. Please try again."); } finally { setBusy(false); } }}><Save className="size-4" /> Save title</Button></EditOnly>
+            <DeleteOnly><Button variant="outline" size="icon" disabled={busy} aria-label={`Remove ${item.title}`} onClick={async () => {
               setBusy(true); setError("");
               try {
                 await persist(items.filter((_, i) => i !== index));
                 const prefix = "storage://site-media/";
                 if (item.src.startsWith(`${prefix}galleries/${variant}/`)) await supabase.storage.from("site-media").remove([item.src.slice(prefix.length)]);
               } catch { setError("Couldn't remove media. Please try again."); } finally { setBusy(false); }
-            }}><Trash2 className="size-4" /></Button>
+            }}><Trash2 className="size-4" /></Button></DeleteOnly>
           </div>
         </div>
       </article>)}
