@@ -29,7 +29,7 @@ function isActivePath(pathname: string, to: string) {
 export function MobileBottomNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
-  if (pathname === "/wifi") return null;
+  if (pathname === "/wifi" || pathname.startsWith("/admin")) return null;
 
   return (
     <nav

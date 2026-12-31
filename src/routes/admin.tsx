@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -24,11 +24,14 @@ import { sendCustomerConfirmation } from "@/lib/notify.functions";
 import { UfcAdminWrapper } from "@/components/admin-ufc-wrapper";
 import { AdminNflSection } from "@/components/admin-nfl-section";
 import { getAnalytics, type AnalyticsStats } from "@/lib/analytics.functions";
+import { currentTab, parseAdminSearch, PARTY_TABS, UFC_TABS, type AdminPageId } from "@/lib/admin-search";
 
 export const Route = createFileRoute("/admin")({
-  head: () => ({
+  // The open page lives in the address, so refresh, Back and bookmarks all return to it.
+  validateSearch: parseAdminSearch,
+  head: ({ match }) => ({
     meta: [
-      { title: "Admin - Mill's Modern Social" },
+      { title: `${sectionLabel(match.search.page ?? "overview")} | Admin - Mill's Modern Social` },
       { name: "description", content: "Admin panel." },
       { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "Admin | Mill's Modern Social" },
@@ -40,10 +43,7 @@ export const Route = createFileRoute("/admin")({
   component: AdminPage,
 });
 
-type Section =
-  | "overview" | "reservations" | "spaces" | "menu" | "categories"
-  | "party" | "sports" | "ufc" | "nfl" | "specials" | "pulse" | "marquee"
-  | "hero" | "messages" | "subscribers" | "contactinfo" | "settings" | "unifi" | "careers" | "applications" | "wifi" | "wifiguests" | "credentials";
+type Section = AdminPageId;
 
 type NavItem = { id: Section; label: string; icon: any };
 type NavGroup = { label: string; icon: any; children: NavItem[] };
@@ -110,7 +110,7 @@ const sectionLabel = (s: Section) => ALL_SECTIONS.find((n) => n.id === s)?.label
 
 
 function AdminPage() {
-  const [session, setSession] = useState<any>(null);
+  const [session, setSession] = useState<any>(undefined); // undefined until the saved sign-in has been read
   const [checking, setChecking] = useState(true);
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
 
@@ -121,6 +121,7 @@ function AdminPage() {
   }, []);
 
   useEffect(() => {
+    if (session === undefined) return;
     if (!session) { setIsAdmin(null); setChecking(false); return; }
     setChecking(true);
     (async () => {
@@ -134,9 +135,9 @@ function AdminPage() {
       } else setIsAdmin(true);
       setChecking(false);
     })();
-  }, [session?.user?.id]);
+  }, [session === undefined, session?.user?.id]);
 
-  if (checking) {
+  if (checking || (session && isAdmin === null)) {
     return <div className="min-h-screen bg-background grid place-items-center">
       <Loader2 className="size-8 animate-spin text-accent" /></div>;
   }
@@ -197,8 +198,13 @@ function NotAdmin({ email }: { email: string }) {
 }
 
 function Dashboard({ email }: { email: string }) {
-  const [section, setSection] = useState<Section>("overview");
+  const { page: section = "overview", tab } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const [navOpen, setNavOpen] = useState(false);
+  const menuRef = useRef<HTMLElement>(null);
+  // Keep the highlighted entry in sight, also after a refresh on a page far down the menu.
+  useEffect(() => { menuRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" }); }, [section]);
+  const openTab = (t: string) => navigate({ search: { page: section, tab: t }, resetScroll: false });
 
   return (
     <div className="min-h-screen bg-background text-foreground flex">
@@ -208,12 +214,12 @@ function Dashboard({ email }: { email: string }) {
           <img src={logo} alt="Mill's" className="h-10" />
           <button className="lg:hidden" onClick={() => setNavOpen(false)}><X className="size-5" /></button>
         </div>
-        <nav className="p-3 space-y-1 overflow-y-auto max-h-[calc(100vh-11rem)]">
+        <nav ref={menuRef} className="p-3 space-y-1 overflow-y-auto max-h-[calc(100vh-11rem)] [scrollbar-width:thin]">
           {NAV.map((entry) => {
             if (!isGroup(entry)) {
               return (
                 <NavButton key={entry.id} item={entry} active={section === entry.id}
-                  onClick={() => { setSection(entry.id); setNavOpen(false); }} />
+                  onClick={() => setNavOpen(false)} />
               );
             }
             const GI = entry.icon;
@@ -226,7 +232,7 @@ function Dashboard({ email }: { email: string }) {
                 <div className="space-y-1">
                   {entry.children.map((c) => (
                     <NavButton key={c.id} item={c} active={section === c.id} nested
-                      onClick={() => { setSection(c.id); setNavOpen(false); }} />
+                      onClick={() => setNavOpen(false)} />
                   ))}
                 </div>
               </div>
@@ -255,14 +261,14 @@ function Dashboard({ email }: { email: string }) {
           </div>
         </header>
         <main className="p-6">
-          {section === "overview" && <Overview onNav={setSection} />}
+          {section === "overview" && <Overview onNav={(page) => navigate({ search: { page } })} />}
           {section === "reservations" && <ReservationsSection />}
           {section === "spaces" && <SpacesSection />}
           {section === "menu" && <MenuSection />}
           {section === "categories" && <CategoriesSection />}
-          {section === "party" && <PartySection />}
+          {section === "party" && <PartySection tab={currentTab(PARTY_TABS, tab)} onTab={openTab} />}
           {section === "sports" && <SportsSection />}
-          {section === "ufc" && <UfcAdminWrapper />}
+          {section === "ufc" && <UfcAdminWrapper tab={currentTab(UFC_TABS, tab)} onTab={openTab} />}
           {section === "nfl" && <AdminNflSection />}
           {section === "messages" && <MessagesSection />}
           {section === "subscribers" && <SubscribersSection />}
@@ -287,12 +293,12 @@ function Dashboard({ email }: { email: string }) {
 function NavButton({ item, active, nested, onClick }: { item: NavItem; active: boolean; nested?: boolean; onClick: () => void }) {
   const I = item.icon;
   return (
-    <button onClick={onClick}
+    <Link to="/admin" search={{ page: item.id === "overview" ? undefined : item.id }} activeOptions={{ explicitUndefined: true }} onClick={onClick}
       className={`w-full flex items-center gap-3 py-2.5 text-sm font-medium uppercase tracking-wider transition ${nested ? "pl-6 pr-3" : "px-3"} ${
         active ? "bg-accent/15 text-accent border-l-2 border-accent" : "text-muted-foreground hover:bg-muted/40 hover:text-foreground border-l-2 border-transparent"
       }`}>
       <I className="size-4 shrink-0" /> <span className="truncate text-left">{item.label}</span>
-    </button>
+    </Link>
   );
 }
 
@@ -1006,15 +1012,14 @@ function CategoriesSection() {
 type PartySpace = { id: string; name: string; capacity: string; price: string; description: string; icon: string; sort_order: number; active: boolean; };
 type PartyShow = { id: string; date_label: string; time_label: string; act: string; event_type: string; genre: string; image_url: string | null; ticket_url?: string | null; sort_order: number; active: boolean; };
 
-function PartySection() {
-  const [tab, setTab] = useState<"spaces" | "shows" | "events-gallery" | "party-gallery">("spaces");
+function PartySection({ tab, onTab }: { tab: (typeof PARTY_TABS)[number]; onTab: (t: string) => void }) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap gap-2 border-b border-border">
-        <SubTab active={tab === "spaces"} onClick={() => setTab("spaces")} label="Spaces" />
-        <SubTab active={tab === "shows"} onClick={() => setTab("shows")} label="Upcoming Events" />
-        <SubTab active={tab === "events-gallery"} onClick={() => setTab("events-gallery")} label="Events Gallery" />
-        <SubTab active={tab === "party-gallery"} onClick={() => setTab("party-gallery")} label="Party Gallery" />
+        <SubTab active={tab === "spaces"} onClick={() => onTab("spaces")} label="Spaces" />
+        <SubTab active={tab === "shows"} onClick={() => onTab("shows")} label="Upcoming Events" />
+        <SubTab active={tab === "events-gallery"} onClick={() => onTab("events-gallery")} label="Events Gallery" />
+        <SubTab active={tab === "party-gallery"} onClick={() => onTab("party-gallery")} label="Party Gallery" />
       </div>
       {tab === "spaces" ? <SpacesCrud /> : tab === "shows" ? <ShowsCrud /> : <AdminGalleryManager key={tab} variant={tab === "events-gallery" ? "events" : "party"} />}
     </div>

@@ -75,7 +75,7 @@ export function RoutePreloader() {
     }
   }, [isPending, mounted, visible]);
 
-  if (!mounted || !visible || pathname === "/wifi") return null;
+  if (!mounted || !visible || pathname === "/wifi" || pathname.startsWith("/admin")) return null;
 
   return (
     <div
