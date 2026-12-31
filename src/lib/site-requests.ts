@@ -6,6 +6,9 @@ const REDIRECTS: Record<string, string> = {
   "/about": "/",
 };
 
+/** A link only bots follow. The web server hangs up on whoever opens it; robots.txt keeps search engines away. */
+export const TRAP_PATH = "/guest-list-export";
+
 /** Never listed on Google, even after go-live. */
 const PRIVATE_PREFIXES = ["/admin", "/wifi"];
 
@@ -21,7 +24,7 @@ export function siteResponse(pathname: string, live: boolean): Response | null {
   if (path === "/robots.txt") {
     // Before go-live crawling stays allowed on purpose: a crawler has to load a page to see its noindex header.
     return text(
-      live ? `User-agent: *\nDisallow: /admin\nSitemap: ${SITE_URL}/sitemap.xml\n` : "User-agent: *\nDisallow:\n",
+      live ? `User-agent: *\nDisallow: /admin\nDisallow: ${TRAP_PATH}\nSitemap: ${SITE_URL}/sitemap.xml\n` : "User-agent: *\nDisallow:\n",
       "text/plain",
     );
   }

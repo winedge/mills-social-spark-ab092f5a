@@ -3,6 +3,7 @@ import { Loader2, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Link, useHydrated } from "@tanstack/react-router";
 import { BUSINESS, HOURS_SUMMARY, realLink } from "@/lib/business-info";
+import { TRAP_PATH } from "@/lib/site-requests";
 import { trackSignup } from "@/lib/marketing";
 import { notifyNewsletterSignup } from "@/lib/notify.functions";
 import { RequestNote } from "@/components/request-note";
@@ -87,6 +88,8 @@ export function SiteFooter() {
 
   return (
     <footer id="visit" className="py-24 px-6 border-t border-border">
+      {/* Bot trap: hidden from people and screen readers */}
+      <a href={TRAP_PATH} rel="nofollow" tabIndex={-1} aria-hidden="true" className="absolute -left-[9999px]">Guest list</a>
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-16">
         <div>
           <div className="font-display text-6xl md:text-7xl uppercase mb-8 leading-[0.9]">

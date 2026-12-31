@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { shouldHideFromSearch, siteResponse } from "./site-requests";
+import { shouldHideFromSearch, siteResponse, TRAP_PATH } from "./site-requests";
 import { businessSchema, pageHead } from "./seo";
 
 test("old addresses redirect permanently", () => {
@@ -23,6 +23,11 @@ test("the demo is hidden from Google; the live site only hides private pages", (
 test("robots.txt never blocks crawling of public pages", async () => {
   assert.doesNotMatch(await siteResponse("/robots.txt", false)!.text(), /Disallow: \//);
   assert.match(await siteResponse("/robots.txt", true)!.text(), /Sitemap: https:\/\/millsmodernsocial\.com\/sitemap\.xml/);
+});
+
+test("search engines are told to stay out of the bot trap", async () => {
+  assert.ok((await siteResponse("/robots.txt", true)!.text()).includes(`Disallow: ${TRAP_PATH}\n`));
+  assert.ok(!(await siteResponse("/sitemap.xml", true)!.text()).includes(TRAP_PATH));
 });
 
 test("sitemap lists the menu at its short address", async () => {
