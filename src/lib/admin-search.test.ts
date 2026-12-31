@@ -15,6 +15,7 @@ test("tabs survive a refresh, and only on the page they belong to", () => {
   assert.equal(parseAdminSearch({ page: "party", tab: "spaces" }).tab, undefined);
   assert.equal(parseAdminSearch({ page: "ufc", tab: "shows" }).tab, undefined);
   assert.equal(parseAdminSearch({ page: "menu", tab: "shows" }).tab, undefined);
+  assert.deepEqual(parseAdminSearch({ tab: "views" }), { page: undefined, tab: "views" });
   assert.equal(currentTab(PARTY_TABS, "party-gallery"), "party-gallery");
   assert.equal(currentTab(UFC_TABS), "streaming");
 });

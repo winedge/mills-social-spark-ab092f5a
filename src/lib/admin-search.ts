@@ -9,7 +9,8 @@ export type AdminPageId = (typeof ADMIN_PAGES)[number];
 /** Pages with tabs of their own. The first tab is the default and stays out of the address. */
 export const PARTY_TABS = ["spaces", "shows", "events-gallery", "party-gallery"] as const;
 export const UFC_TABS = ["streaming", "images"] as const;
-const TABS: Partial<Record<AdminPageId, readonly string[]>> = { party: PARTY_TABS, ufc: UFC_TABS };
+export const OVERVIEW_TABS = ["traffic", "visitors", "views", "active"] as const;
+const TABS: Partial<Record<AdminPageId, readonly string[]>> = { overview: OVERVIEW_TABS, party: PARTY_TABS, ufc: UFC_TABS };
 
 export type AdminSearch = { page?: AdminPageId; tab?: string };
 
@@ -18,9 +19,11 @@ export type AdminSearch = { page?: AdminPageId; tab?: string };
  * Both keys are always set, because the router keeps the raw value of any key left out.
  */
 export function parseAdminSearch(raw: Record<string, unknown>): AdminSearch {
-  const page = ADMIN_PAGES.find((p) => p === raw.page);
-  if (!page || page === "overview") return { page: undefined, tab: undefined };
-  return { page, tab: TABS[page]?.slice(1).find((t) => t === raw.tab) };
+  const page = ADMIN_PAGES.find((p) => p === raw.page) ?? "overview";
+  return {
+    page: page === "overview" ? undefined : page,
+    tab: TABS[page]?.slice(1).find((t) => t === raw.tab),
+  };
 }
 
 /** The open tab, or the first one when the address names none. */

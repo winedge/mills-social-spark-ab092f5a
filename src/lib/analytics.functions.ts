@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { activePages } from "@/lib/active-pages";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const RangeInput = z.object({
@@ -8,6 +9,7 @@ const RangeInput = z.object({
 
 export type AnalyticsStats = {
   activeNow: number;
+  activePaths: { path: string; visitors: number }[];
   totalVisitors: number;
   totalViews: number;
   series: { date: string; visitors: number; views: number }[];
@@ -41,8 +43,9 @@ export const getAnalytics = createServerFn({ method: "POST" })
         .limit(50000),
       supabase
         .from("page_views")
-        .select("session_id")
-        .gte("created_at", activeSince),
+        .select("session_id, path")
+        .gte("created_at", activeSince)
+        .order("created_at", { ascending: true }),
     ]);
 
     const rows = rowsRes.data ?? [];
@@ -99,6 +102,7 @@ export const getAnalytics = createServerFn({ method: "POST" })
 
     return {
       activeNow,
+      activePaths: activePages(activeRows),
       totalVisitors: uniqueVisitors.size,
       totalViews: rows.length,
       series,

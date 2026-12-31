@@ -24,7 +24,8 @@ import { sendCustomerConfirmation } from "@/lib/notify.functions";
 import { UfcAdminWrapper } from "@/components/admin-ufc-wrapper";
 import { AdminNflSection } from "@/components/admin-nfl-section";
 import { getAnalytics, type AnalyticsStats } from "@/lib/analytics.functions";
-import { currentTab, parseAdminSearch, PARTY_TABS, UFC_TABS, type AdminPageId } from "@/lib/admin-search";
+import { PUBLIC_PATHS } from "@/lib/seo";
+import { currentTab, OVERVIEW_TABS, parseAdminSearch, PARTY_TABS, UFC_TABS, type AdminPageId } from "@/lib/admin-search";
 
 export const Route = createFileRoute("/admin")({
   // The open page lives in the address, so refresh, Back and bookmarks all return to it.
@@ -204,7 +205,7 @@ function Dashboard({ email }: { email: string }) {
   const menuRef = useRef<HTMLElement>(null);
   // Keep the highlighted entry in sight, also after a refresh on a page far down the menu.
   useEffect(() => { menuRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" }); }, [section]);
-  const openTab = (t: string) => navigate({ search: { page: section, tab: t }, resetScroll: false });
+  const openTab = (t: string) => navigate({ search: { page: section === "overview" ? undefined : section, tab: t }, resetScroll: false });
 
   return (
     <div className="min-h-screen bg-background text-foreground flex">
@@ -261,7 +262,7 @@ function Dashboard({ email }: { email: string }) {
           </div>
         </header>
         <main className="p-6">
-          {section === "overview" && <Overview onNav={(page) => navigate({ search: { page } })} />}
+          {section === "overview" && <Overview view={currentTab(OVERVIEW_TABS, tab)} onView={openTab} onNav={(page) => navigate({ search: { page } })} />}
           {section === "reservations" && <ReservationsSection />}
           {section === "spaces" && <SpacesSection />}
           {section === "menu" && <MenuSection />}
@@ -306,7 +307,12 @@ function NavButton({ item, active, nested, onClick }: { item: NavItem; active: b
 
 /* ================= OVERVIEW ================= */
 
-function Overview({ onNav }: { onNav: (s: Section) => void }) {
+type OverviewView = (typeof OVERVIEW_TABS)[number];
+const TRAFFIC_TITLE: Record<OverviewView, string> = {
+  traffic: "Website visitors", visitors: "Unique visitors", views: "Page views", active: "On the site right now",
+};
+
+function Overview({ view, onView, onNav }: { view: OverviewView; onView: (v: OverviewView) => void; onNav: (s: Section) => void }) {
   const [stats, setStats] = useState({ res: 0, sp: 0, newRes: 0, newSp: 0, menu: 0, jobs: 0, apps: 0 });
   const [range, setRange] = useState<"week" | "month" | "year">("week");
   const [analytics, setAnalytics] = useState<AnalyticsStats | null>(null);
@@ -336,18 +342,34 @@ function Overview({ onNav }: { onNav: (s: Section) => void }) {
     })();
   }, []);
 
+  const live = view === "active";
   useEffect(() => {
+    let current = true;
     setALoading(true);
     setAError(null);
     fetchAnalytics({ data: { range } })
-      .then((d) => setAnalytics(d))
+      .then((d) => { if (current) setAnalytics(d); })
       .catch((e: any) => {
+        if (!current) return;
         setAnalytics(null);
         setAError(e?.message ? `Couldn't load traffic: ${e.message}` : "Couldn't load traffic data.");
       })
-      .finally(() => setALoading(false));
-  }, [range, fetchAnalytics]);
+      .finally(() => { if (current) setALoading(false); });
+    // The "right now" list keeps itself fresh; a missed update just waits for the next one.
+    const timer = live ? setInterval(() => {
+      fetchAnalytics({ data: { range } }).then((d) => { if (current) { setAnalytics(d); setAError(null); } }).catch(() => {});
+    }, 30_000) : undefined;
+    return () => { current = false; clearInterval(timer); };
+  }, [range, live, fetchAnalytics]);
 
+  const trafficRef = useRef<HTMLElement>(null);
+  /** Opens a widget's details below; pressing it again goes back to the full chart. */
+  const toggle = (v: OverviewView) => {
+    onView(view === v ? "traffic" : v);
+    trafficRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  };
+  const showViews = view !== "visitors";
+  const showVisitors = view !== "views";
 
   const cards = [
     { label: "Table Reservations", value: stats.res, badge: stats.newRes, s: "reservations" as Section },
@@ -355,26 +377,27 @@ function Overview({ onNav }: { onNav: (s: Section) => void }) {
     { label: "Job Applications", value: stats.apps, badge: 0, s: "applications" as Section },
   ];
 
-  const maxViews = Math.max(1, ...(analytics?.series.map((s) => s.views) ?? [0]));
+  const peak = Math.max(1, ...(analytics?.series.map((s) => (showViews ? s.views : s.visitors)) ?? [0]));
 
   return (
     <div className="space-y-8">
       {/* Live analytics summary */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatTile icon={Activity} label="Active now" value={analytics?.activeNow ?? 0} accent hint="last 5 min" />
-        <StatTile icon={Users} label="Unique visitors" value={analytics?.totalVisitors ?? 0} hint={rangeLabel(range)} />
-        <StatTile icon={Eye} label="Page views" value={analytics?.totalViews ?? 0} hint={rangeLabel(range)} />
-        <StatTile icon={TrendingUp} label="Bookings" value={stats.res + stats.sp} hint={`${stats.newRes + stats.newSp} new`} />
+        <StatTile icon={Activity} label="Active now" value={analytics?.activeNow ?? 0} accent hint="last 5 min" pressed={view === "active"} onClick={() => toggle("active")} />
+        <StatTile icon={Users} label="Unique visitors" value={analytics?.totalVisitors ?? 0} hint={rangeLabel(range)} pressed={view === "visitors"} onClick={() => toggle("visitors")} />
+        <StatTile icon={Eye} label="Page views" value={analytics?.totalViews ?? 0} hint={rangeLabel(range)} pressed={view === "views"} onClick={() => toggle("views")} />
+        <StatTile icon={TrendingUp} label="Bookings" value={stats.res + stats.sp} hint={`${stats.newRes + stats.newSp} new`}
+          onClick={() => onNav(stats.newSp > 0 && stats.newRes === 0 ? "spaces" : "reservations")} />
       </div>
 
       {/* Traffic chart */}
-      <section className="border border-border bg-surface/40 p-6">
+      <section ref={trafficRef} className="border border-border bg-surface/40 p-6 scroll-mt-20 scroll-mb-6">
         <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
           <div>
             <p className="font-mono text-[10px] uppercase tracking-widest text-accent mb-1">TRAFFIC</p>
-            <h2 className="font-display text-2xl uppercase">Website visitors</h2>
+            <h2 className="font-display text-2xl uppercase">{TRAFFIC_TITLE[view]}</h2>
           </div>
-          <div className="flex border border-border">
+          {!live && <div className="flex border border-border">
             {(["week", "month", "year"] as const).map((r) => (
               <button key={r} onClick={() => setRange(r)}
                 className={`px-4 h-9 text-[11px] font-bold uppercase tracking-widest border-r border-border last:border-r-0 ${
@@ -383,35 +406,38 @@ function Overview({ onNav }: { onNav: (s: Section) => void }) {
                 {r === "week" ? "7 days" : r === "month" ? "30 days" : "12 months"}
               </button>
             ))}
-          </div>
+          </div>}
         </div>
         {aLoading ? <div className="h-56 grid place-items-center"><Loader2 className="size-6 animate-spin text-accent" /></div> :
           aError ? <div className="h-56 grid place-items-center text-center text-muted-foreground font-mono text-xs px-4">{aError}</div> :
+          live ? (analytics?.activePaths?.length ? (
+            <PathList rows={analytics.activePaths.map((p) => ({ path: p.path, count: p.visitors }))} />
+          ) : <div className="h-56 grid place-items-center text-muted-foreground font-mono text-xs">NOBODY IS ON THE SITE RIGHT NOW</div>) :
           !analytics || analytics.series.length === 0 ? <div className="h-56 grid place-items-center text-muted-foreground font-mono text-xs">NO DATA YET</div> : (
           <div>
             <div className="flex items-center gap-4 mb-3 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-              <span className="flex items-center gap-1.5"><span className="size-2.5 bg-accent" /> Views</span>
-              <span className="flex items-center gap-1.5"><span className="size-2.5 bg-accent/35" /> Visitors</span>
-              <span className="ml-auto">Peak {maxViews} views</span>
+              {showViews && <span className="flex items-center gap-1.5"><span className="size-2.5 bg-accent" /> Views</span>}
+              {showVisitors && <span className="flex items-center gap-1.5"><span className={`size-2.5 ${showViews ? "bg-accent/35" : "bg-accent"}`} /> Visitors</span>}
+              <span className="ml-auto">Peak {peak} {showViews ? "views" : "visitors"}</span>
             </div>
             <div className="relative h-56 pl-10">
               {/* Y axis */}
               {[1, 0.75, 0.5, 0.25, 0].map((f) => (
                 <div key={f} className="absolute inset-x-0 flex items-center gap-2" style={{ bottom: `${f * 100}%`, left: 0 }}>
-                  <span className="w-9 text-right font-mono text-[9px] text-muted-foreground shrink-0">{Math.round(maxViews * f)}</span>
+                  <span className="w-9 text-right font-mono text-[9px] text-muted-foreground shrink-0">{Math.round(peak * f)}</span>
                   <span className="flex-1 border-t border-border/50" />
                 </div>
               ))}
               <div className="absolute inset-y-0 left-10 right-0 flex items-end gap-[3px]">
                 {analytics.series.map((s, idx) => {
-                  const hv = (s.views / maxViews) * 100;
-                  const hu = (s.visitors / maxViews) * 100;
+                  const hv = (s.views / peak) * 100;
+                  const hu = (s.visitors / peak) * 100;
                   return (
                     <div key={idx} className="flex-1 min-w-0 group relative h-full flex items-end justify-center gap-[2px]">
-                      <div className="w-1/2 bg-accent group-hover:brightness-125 transition-all"
-                        style={{ height: `${Math.max(s.views > 0 ? 3 : 0.5, hv)}%` }} />
-                      <div className="w-1/2 bg-accent/35 group-hover:bg-accent/60 transition-all"
-                        style={{ height: `${Math.max(s.visitors > 0 ? 3 : 0.5, hu)}%` }} />
+                      {showViews && <div className="w-1/2 bg-accent group-hover:brightness-125 transition-all"
+                        style={{ height: `${Math.max(s.views > 0 ? 3 : 0.5, hv)}%` }} />}
+                      {showVisitors && <div className={`w-1/2 transition-all ${showViews ? "bg-accent/35 group-hover:bg-accent/60" : "bg-accent group-hover:brightness-125"}`}
+                        style={{ height: `${Math.max(s.visitors > 0 ? 3 : 0.5, hu)}%` }} />}
                       <div className="pointer-events-none absolute bottom-full mb-2 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 bg-background border border-border px-2 py-1 text-[10px] font-mono whitespace-nowrap z-10">
                         {s.date} · {s.views} views · {s.visitors} visitors
                       </div>
@@ -425,20 +451,10 @@ function Overview({ onNav }: { onNav: (s: Section) => void }) {
               <span>{analytics.series[analytics.series.length - 1]?.date}</span>
             </div>
 
-            {analytics.topPaths.length > 0 && (
+            {showViews && analytics.topPaths.length > 0 && (
               <div className="mt-6 pt-6 border-t border-border">
                 <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground mb-3">TOP PAGES</p>
-                <div className="space-y-1.5">
-                  {analytics.topPaths.map((p) => (
-                    <div key={p.path} className="flex items-center gap-3 text-xs">
-                      <span className="font-mono text-muted-foreground truncate flex-1">{p.path || "/"}</span>
-                      <div className="w-32 h-1.5 bg-muted">
-                        <div className="h-full bg-accent" style={{ width: `${(p.views / analytics.topPaths[0].views) * 100}%` }} />
-                      </div>
-                      <span className="font-mono text-accent w-12 text-right">{p.views}</span>
-                    </div>
-                  ))}
-                </div>
+                <PathList rows={analytics.topPaths.map((p) => ({ path: p.path, count: p.views }))} />
               </div>
             )}
           </div>
@@ -466,16 +482,41 @@ function rangeLabel(r: "week" | "month" | "year") {
   return r === "week" ? "past 7 days" : r === "month" ? "past 30 days" : "past 12 months";
 }
 
-function StatTile({ icon: Icon, label, value, hint, accent }: { icon: any; label: string; value: number; hint?: string; accent?: boolean }) {
+/** Pages with a count each, most first. Opens the page in a new tab. */
+function PathList({ rows }: { rows: { path: string; count: number }[] }) {
   return (
-    <div className={`border p-5 bg-surface/40 ${accent ? "border-accent/60" : "border-border"}`}>
+    <div className="space-y-1.5">
+      {rows.map(({ path, count }) => {
+        const line = (
+          <>
+            <span className="font-mono text-muted-foreground group-hover:text-foreground truncate flex-1">{path || "/"}</span>
+            <span className="w-20 sm:w-32 h-1.5 bg-muted">
+              <span className="block h-full bg-accent" style={{ width: `${(count / rows[0].count) * 100}%` }} />
+            </span>
+            <span className="font-mono text-accent w-12 text-right">{count}</span>
+          </>
+        );
+        const row = "flex items-center gap-3 text-xs py-1";
+        // Visitors' browsers report these addresses, so only our own known pages become links.
+        return PUBLIC_PATHS.includes(path)
+          ? <a key={path} href={path} target="_blank" rel="noreferrer" className={`${row} group`}>{line}</a>
+          : <div key={path} className={row}>{line}</div>;
+      })}
+    </div>
+  );
+}
+
+function StatTile({ icon: Icon, label, value, hint, accent, pressed, onClick }: { icon: any; label: string; value: number; hint?: string; accent?: boolean; pressed?: boolean; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={pressed}
+      className={`text-left border p-5 transition hover:border-accent ${pressed ? "border-accent bg-accent/15" : `bg-surface/40 ${accent ? "border-accent/60" : "border-border"}`}`}>
       <div className="flex items-center gap-2 mb-3">
         <Icon className={`size-3.5 ${accent ? "text-accent" : "text-muted-foreground"}`} />
         <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">{label}</p>
       </div>
       <div className={`font-display text-4xl ${accent ? "text-accent" : ""}`}>{value}</div>
       {hint && <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground mt-1">{hint}</p>}
-    </div>
+    </button>
   );
 }
 
